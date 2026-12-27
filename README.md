@@ -34,9 +34,19 @@ You can install the app using one of the following methods:
 - **[Device Manager](https://github.com/webosbrew/dev-manager-desktop):** Use the pre-built `.ipk` file from the [Releases](https://github.com/volkovmqx/cccbib/releases) page.
 - **Command Line (webOS CLI):** Build it and install it yourself, see the [contribution guide](CONTRIBUTING.md#package-and-deploy-to-a-tv).
 
+### Samsung TVs (Tizen 4 or later)
+
+This fork adds livestreams, ReLive and the schedule of running events, and packs the app for Samsung TVs. You need Tizen Studio with a Samsung certificate profile for your TV, and Developer Mode on the TV.
+
+```bash
+yarn build
+TIZEN_PROFILE=my-profile yarn package:tizen
+TIZEN_PROFILE=my-profile TV_SDB_TARGET=192.168.1.2:26101 yarn deploy:tizen
+```
+
 ## Browser support
 
-The target is Chrome 68 (webOS 5). The production build uses ES2019 syntax or older syntax. A startup error screen shows the error if the app fails to start. CI tests the production build in current Chromium, Chrome 68, and LG’s Simulator. See the [testing guide](CONTRIBUTING.md#tests-and-quality-checks).
+The target is Chrome 56 (Tizen 4), older than the Chrome 68 of webOS 5. The production build uses ES2017 syntax or older syntax. A startup error screen shows the error if the app fails to start. CI tests the production build in current Chromium, Chrome 68, and LG’s Simulator. See the [testing guide](CONTRIBUTING.md#tests-and-quality-checks).
 
 ## Roadmap
 

@@ -6,3 +6,4 @@ test-results/
 webos-report/
 .cache/webos-simulator/
 org.webosbrew.cccbib_*.ipk
+tizen/out/

@@ -8,6 +8,8 @@
     "build": "node tools/check-i18n.js && webpack --config ./webpack.config.js --mode production && node tools/check-syntax.js",
     "package": "ares-package --no-minify dist/",
     "deploy": "ares-install ${npm_package_name}_${npm_package_version}_all.ipk",
+    "package:tizen": "tools/package-tizen.sh",
+    "deploy:tizen": "tools/package-tizen.sh install",
     "launch": "ares-launch ${npm_package_name}",
     "manifest": "node tools/gen-manifest.js ${npm_package_name}.manifest.json",
     "version": "node tools/sync-version.js && git add assets/appinfo.json",
