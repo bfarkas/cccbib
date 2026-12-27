@@ -4056,6 +4056,11 @@ hasown@^2.0.2:
   dependencies:
     function-bind "^1.1.2"
 
+hls.js@1.7.5:
+  version "1.7.5"
+  resolved "https://registry.yarnpkg.com/hls.js/-/hls.js-1.7.5.tgz#43ac4c1ee623f1641b59fb9adc43423ea5e11038"
+  integrity sha512-QeE7+eC4fQ5LoeUbfg86tf6M5Nr9LMPMtRCRN42SsKM7AAKGjNULFFlWfKlNZDtBbFBmwQ8VM/pKIcx7TvNE5g==
+
 hpack.js@^2.1.6:
   version "2.1.6"
   resolved "https://registry.yarnpkg.com/hpack.js/-/hpack.js-2.1.6.tgz#87774c0949e513f42e84575b3c45681fade2a0b2"

@@ -6,6 +6,8 @@ const json = (body: unknown) => ({ contentType: 'application/json', headers: { '
 
 // Two halls with a talk that runs right now and one an hour later
 async function open(page: Page) {
+  // The fixture is no HLS stream, so the video element plays it itself
+  await page.addInitScript(() => { delete (window as { MediaSource?: unknown }).MediaSource; });
   const now = Date.now();
   const halls = ['One', 'Two'];
   const talk = (hall: string, title: string, start: number) => ({ guid: `${title}-${hall}`, title: `${title} in ${hall}`, date: new Date(start).toISOString(), duration: '00:40', track: 'Security', language: 'de', interpretations: ['en'], persons: [{ public_name: 'Ada' }], abstract: 'About it' });
@@ -65,23 +67,4 @@ test('the schedule fits the screen, and a saved talk is in the watchlist', async
   await expect(page.locator('.guideTalk--focused')).toContainText('Watchlist');
   await menu(page, 'Watchlist');
   await expect(page.locator('.listItem')).toContainText('Later in One');
-});
-
-test('the page is transparent above the picture of the Samsung player', async ({ page }) => {
-  await page.addInitScript(() => {
-    const avplay = new Proxy({}, { get: (_target, name) => (name === 'prepareAsync' ? (done: () => void) => done() : name === 'getTotalTrackInfo' ? () => [] : () => 0) });
-    Object.assign(window, { webapis: { avplay } });
-  });
-  await open(page);
-  await page.keyboard.press('Enter');
-  await expect(page.locator('.player-video--avplay')).toBeAttached();
-  const covers = await page.evaluate(() => {
-    const result: string[] = [];
-    for (let element: Element | null = document.querySelector('.player-video--avplay'); element; element = element.parentElement) {
-      const { backgroundColor, backgroundImage } = getComputedStyle(element);
-      if (backgroundColor !== 'rgba(0, 0, 0, 0)' || backgroundImage !== 'none') result.push(`${element.tagName}.${element.className}`);
-    }
-    return result;
-  });
-  expect(covers).toEqual([]);
 });

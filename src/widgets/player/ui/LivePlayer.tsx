@@ -8,16 +8,15 @@ import {
 import { currentTalk, formatTime, languageName, nextTalk, phaseOf, progressOf, useNow, watchOptions } from '@/entities/live-event';
 import { useSetting } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
-import { useDelayedFlag, usePageTitle } from '@/shared/lib';
+import { keepScreenOn, useDelayedFlag, usePageTitle } from '@/shared/lib';
 import { LiveBadge, Spinner } from '@/shared/ui';
 import { useProgrammeWatchlist } from '../model/useProgrammeWatchlist';
 import { useControlsVisibility } from '../model/useControlsVisibility';
 import { usePlayerKeyboard } from '../model/usePlayerKeyboard';
-import { AvplayStream } from './AvplayStream';
 import { Controls } from './Controls';
-import { HtmlStream } from './HtmlStream';
 import { formatClock } from './ProgressBar';
 import { SelectorModal } from './SelectorModal';
+import { Stream } from './Stream';
 import { osdIcon } from './osdIcon';
 
 const RETRY_MS = 4000;
@@ -55,6 +54,7 @@ export function LivePlayer({ event, playback, onChange, onClose }: LivePlayerPro
   const showSpinner = useDelayedFlag(state === 'loading', SPINNER_MS);
   const controls = useControlsVisibility({ selectorOpen: Boolean(selector), playing });
   usePageTitle(talk ? talk.title : room?.name);
+  useEffect(keepScreenOn, []);
 
   useEffect(() => {
     if (state !== 'failed') return undefined;
@@ -131,7 +131,6 @@ export function LivePlayer({ event, playback, onChange, onClose }: LivePlayerPro
   // The recording of a running talk has no length yet, so it ends now
   const duration = time.duration > 0 && Number.isFinite(time.duration) ? time.duration : relive && talk ? relive.offset + (now - talk.start) / 1000 : 0;
   const percent = live ? (talk ? progressOf(talk, now) : 0) : duration > 0 ? Math.min(100, time.current / duration * 100) : 0;
-  const Stream = window.webapis?.avplay ? AvplayStream : HtmlStream;
   return (
     <div className={`player-wrapper ${controls.visible ? 'player-wrapper--controls-visible' : 'player-wrapper--controls-hidden'}`} onMouseMove={controls.show}>
       <Stream

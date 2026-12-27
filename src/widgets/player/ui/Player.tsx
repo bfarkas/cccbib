@@ -11,7 +11,7 @@ import { LANGUAGE_NAMES, ASPECT_RATIOS, PLAYBACK_SPEEDS } from '@/shared/config'
 import { useSetting } from '@/shared/config';
 import { useWatchlist } from '@/features/watchlist';
 import { useTranslation } from '@/shared/i18n';
-import { isPhoneOrTablet, lockLandscape, useDelayedFlag, usePageTitle, useWindowEvent } from '@/shared/lib';
+import { isPhoneOrTablet, keepScreenOn, lockLandscape, useDelayedFlag, usePageTitle, useWindowEvent } from '@/shared/lib';
 import { usePlayerKeyboard } from '../model/usePlayerKeyboard';
 import { useControlsVisibility } from '../model/useControlsVisibility';
 import { Controls } from './Controls';
@@ -439,6 +439,7 @@ export const Player = React.memo(function Player({ event, conferenceTitle, onClo
   usePlaybackSpeed(videoElement, speed, speedUnsupported);
 
   usePageTitle(event.title);
+  useEffect(keepScreenOn, []);
 
   useEffect(() => {
     setNowPlayingReader(() => {

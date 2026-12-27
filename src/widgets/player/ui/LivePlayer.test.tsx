@@ -1,11 +1,35 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { json, liveEvent, media, talk } from '../../../../tests/fixtures';
+import { liveEvent, media, talk } from '../../../../tests/fixtures';
 import { readWatchlist } from '@/features/watchlist';
 import { setSetting } from '@/shared/config';
 import type { Playback } from '../model/types';
 import { EventPlayer } from './EventPlayer';
 
+const hls = vi.hoisted(() => {
+  type Listener = (event: string, data: unknown) => void;
+  class FakeHls {
+    static supported = false;
+    static players: FakeHls[] = [];
+    static isSupported = () => FakeHls.supported;
+    static Events = { AUDIO_TRACKS_UPDATED: 'audioTracks', ERROR: 'error' };
+    config: { startPosition: number };
+    listeners: Record<string, Listener> = {};
+    audioTrack = 0;
+    audioTracks: unknown[] = [];
+    url = '';
+    destroyed = false;
+    constructor(config: { startPosition: number }) { this.config = config; FakeHls.players.push(this); }
+    on(name: string, listener: Listener) { this.listeners[name] = listener; }
+    loadSource(url: string) { this.url = url; }
+    attachMedia() {}
+    destroy() { this.destroyed = true; }
+    tracks(count: number) { this.audioTracks = Array.from({ length: count }, () => ({})); this.listeners.audioTracks('', { audioTracks: this.audioTracks }); }
+    fail(fatal: boolean) { this.listeners.error('', { fatal, details: 'networkError' }); }
+  }
+  return FakeHls;
+});
+vi.mock('hls.js', () => ({ default: hls }));
 vi.mock('./Player', () => ({ Player: ({ event }: { event: { title: string } }) => <div>Playing {event.title}</div> }));
 
 const event = liveEvent();
@@ -13,7 +37,8 @@ const [hallA, hallB, stage] = event.rooms;
 const [pastA, runningA] = event.talks;
 const onChange = vi.fn();
 const onClose = vi.fn();
-const wait = (ms = 0) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+const wait = (ms = 0) => act(async () => { await vi.advanceTimersByTimeAsync(ms); await vi.dynamicImportSettled(); });
+const player = () => hls.players[hls.players.length - 1];
 const key = (value: string, keyCode = 0) => fireEvent.keyDown(window, { key: value, keyCode });
 const show = (playback: Playback, data: typeof event | null = event) => render(<EventPlayer event={data} playback={playback} onChange={onChange} onClose={onClose} />);
 const video = () => document.querySelector('video')!;
@@ -22,20 +47,8 @@ const button = (name: string) => screen.queryByRole('button', { name, hidden: tr
 beforeEach(() => {
   vi.useFakeTimers(); vi.setSystemTime(runningA.start + 30 * 60000);
   setSetting('uiLanguage', 'en');
-  vi.stubGlobal('fetch', vi.fn(async () => json({})));
+  Object.assign(hls, { supported: false, players: [] });
 });
-
-function samsung(tracks = 3) {
-  const avplay = {
-    open: vi.fn(), close: vi.fn(), play: vi.fn(), pause: vi.fn(), seekTo: vi.fn(), setSelectTrack: vi.fn(), setDisplayRect: vi.fn(),
-    getDuration: vi.fn(() => 0), prepareAsync: vi.fn((done: () => void, _failed: () => void) => done()),
-    getTotalTrackInfo: vi.fn(() => [{ index: 0, type: 'VIDEO' }, ...Array.from({ length: tracks }, (_, index) => ({ index: index + 1, type: 'AUDIO' }))]),
-    setListener: vi.fn((_listener: Record<string, (value?: unknown) => void>) => {}),
-  };
-  const setScreenSaver = vi.fn();
-  vi.stubGlobal('webapis', { avplay, appcommon: { AppCommonScreenSaverState: { SCREEN_SAVER_OFF: 0, SCREEN_SAVER_ON: 1 }, setScreenSaver } });
-  return { ...avplay, setScreenSaver, listener: () => avplay.setListener.mock.calls[avplay.setListener.mock.calls.length - 1][0] };
-}
 
 test('a room shows its talk, what comes next and how far the talk is', async () => {
   show({ kind: 'live', room: hallA }); await wait();
@@ -150,90 +163,57 @@ test('a released recording uses the player for talks, and without data nothing s
   expect(show({ kind: 'live', room: hallA }, null).container).toBeEmptyDOMElement();
 });
 
-test('a Samsung TV plays with its own player, which can switch the interpretation', async () => {
-  const tv = samsung();
-  vi.mocked(fetch).mockResolvedValue({ url: 'https://live.c3voc.de/a.m3u8' } as Response);
+test('hls.js plays a room and keeps the chosen interpretation when the stream is opened again', async () => {
+  hls.supported = true;
+  vi.spyOn(console, 'error').mockImplementation(() => {});
   const view = show({ kind: 'live', room: hallA }); await wait();
-  expect(tv.open).toHaveBeenCalledWith('https://live.c3voc.de/a.m3u8');
-  expect(tv.setDisplayRect).toHaveBeenCalledWith(0, 0, 1920, 1080);
-  expect(tv.seekTo).not.toHaveBeenCalled();
-  expect(tv.play).toHaveBeenCalledTimes(1);
-  expect(tv.setScreenSaver).toHaveBeenLastCalledWith(0);
-  expect(document.documentElement).toHaveAttribute('data-avplay');
+  const first = player();
+  expect([first.url, first.config.startPosition]).toEqual([hallA.hls, -1]);
+  act(() => first.tracks(3));
+  expect(first.audioTrack).toBe(0);
+  fireEvent.loadedMetadata(video());
   fireEvent.click(button('Select Language')!);
   fireEvent.click(screen.getByText('French'));
-  expect(tv.setSelectTrack).toHaveBeenLastCalledWith('AUDIO', 3);
-  fireEvent.click(button('Watch from the start')!);
-  expect(onChange).toHaveBeenLastCalledWith({ kind: 'relive', talk: runningA });
-
-  // The chosen language stays after the stream was opened again
-  act(() => tv.listener().onbufferingstart()); await wait(900);
-  expect(document.querySelector('.player-buffering')).toBeInTheDocument();
-  act(() => tv.listener().onbufferingcomplete());
-  act(() => tv.listener().onerror()); await wait(4000);
-  expect(tv.open).toHaveBeenCalledTimes(2);
-  expect(tv.setSelectTrack).toHaveBeenCalledTimes(2);
-  act(() => tv.listener().onstreamcompleted()); await wait(4000);
-  expect(tv.open).toHaveBeenCalledTimes(3);
-  fireEvent.click(button('Pause')!);
-  expect(tv.pause).toHaveBeenCalledTimes(1);
-  const old = tv.listener();
+  expect(first.audioTrack).toBe(2);
+  // The element reports an error of its own, hls.js decides what is fatal
+  fireEvent.error(video());
+  act(() => first.fail(false));
+  expect(document.querySelector('.player-toast')).toBeNull();
+  act(() => first.fail(true));
+  expect(document.querySelector('.player-toast')).toBeInTheDocument();
+  await wait(4000);
+  expect(first.destroyed).toBe(true);
+  expect(player()).not.toBe(first);
+  act(() => player().tracks(3));
+  expect(player().audioTrack).toBe(2);
   view.unmount();
-  expect(tv.close).toHaveBeenCalledTimes(3);
-  expect(tv.setScreenSaver).toHaveBeenLastCalledWith(1);
-  expect(document.documentElement).not.toHaveAttribute('data-avplay');
-  old.oncurrentplaytime(1000); old.onerror();
+  expect(player().destroyed).toBe(true);
 });
 
-test('a running talk plays from its start on a Samsung TV and leads back to live', async () => {
-  const tv = samsung(1);
-  vi.mocked(fetch).mockRejectedValue(new Error('offline'));
+test('a running talk plays from its start and leads back to live', async () => {
+  hls.supported = true;
+  const live = show({ kind: 'live', room: hallA }); await wait();
+  fireEvent.click(button('Watch from the start')!);
+  expect(onChange).toHaveBeenLastCalledWith({ kind: 'relive', talk: runningA });
+  live.unmount();
   show({ kind: 'relive', talk: runningA }); await wait();
-  expect(tv.open).toHaveBeenCalledWith(event.relive['now-a'].url);
-  expect(tv.seekTo).toHaveBeenCalledWith(890000);
-  act(() => tv.listener().oncurrentplaytime(900000));
+  expect(player().config.startPosition).toBe(890);
+  fireEvent.timeUpdate(media(video(), { duration: Infinity, currentTime: 900 }));
   // 890 seconds before the talk and the 30 minutes it has been running
   expect(document.querySelector('.playerProgress')).toHaveTextContent('15:0044:50');
-  fireEvent.click(button('Skip Back')!);
-  expect(tv.seekTo).toHaveBeenLastCalledWith(890000);
-  fireEvent.click(button('Pause')!);
-  fireEvent.click(button('Play')!);
-  expect(tv.play).toHaveBeenCalledTimes(2);
-  expect(tv.open).toHaveBeenCalledTimes(1);
   fireEvent.click(button('Back to live')!);
   expect(onChange).toHaveBeenLastCalledWith({ kind: 'live', room: hallA });
 });
 
-test('a Samsung player that refuses a call or a stream does not stop the app', async () => {
-  vi.spyOn(console, 'error').mockImplementation(() => {});
-  const tv = samsung();
-  vi.stubGlobal('webapis', { avplay: tv });
-  tv.play.mockImplementation(() => { throw new Error('InvalidStateError'); });
-  const view = show({ kind: 'live', room: hallA }); await wait();
-  view.unmount();
-  tv.prepareAsync.mockImplementation((_done, failed) => failed());
-  const second = show({ kind: 'live', room: hallA }); await wait();
-  expect(document.querySelector('.player-toast')).toBeInTheDocument();
-  second.unmount();
-  tv.open.mockImplementation(() => { throw new Error('InvalidValuesError'); });
-  const third = show({ kind: 'live', room: hallA }); await wait();
-  expect(document.querySelector('.player-toast')).toBeInTheDocument();
-  third.unmount();
-
-  // Closed before the address or the stream was ready
-  tv.open.mockReset();
+test('a player closed before hls.js has loaded opens nothing', async () => {
+  hls.supported = true;
   show({ kind: 'live', room: hallA }).unmount(); await wait();
-  expect(tv.open).not.toHaveBeenCalled();
-  let ready = () => {};
-  tv.prepareAsync.mockImplementation((done) => { ready = done; });
-  const fourth = show({ kind: 'live', room: hallA }); await wait();
-  fireEvent.click(button('Pause')!);
-  fourth.unmount();
-  tv.pause.mockClear(); ready();
-  expect(tv.pause).not.toHaveBeenCalled();
-  const fifth = show({ kind: 'live', room: hallA }); await wait();
-  fireEvent.click(button('Pause')!);
-  act(() => ready());
-  expect(tv.pause).toHaveBeenCalledTimes(1);
-  fifth.unmount();
+  expect(hls.players).toEqual([]);
+});
+
+test('a player that cannot start says so', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.spyOn(hls, 'isSupported').mockImplementation(() => { throw new Error('broken'); });
+  show({ kind: 'live', room: hallA }); await wait();
+  expect(document.querySelector('.player-toast')).toBeInTheDocument();
 });

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { initTizen, isTizen } from './platform';
+import { initTizen, isTizen, keepScreenOn } from './platform';
 
 const registerKey = vi.fn();
 const exit = vi.fn();
@@ -55,4 +55,17 @@ test('the keys of a Samsung remote reach the app under the names it listens for'
   document.dispatchEvent(new Event('visibilitychange'));
   vi.runAllTimers();
   expect(focus).toHaveBeenCalledTimes(3);
+});
+
+test('the screen saver of a Samsung TV is off while a video plays', () => {
+  keepScreenOn()();
+  const setScreenSaver = vi.fn();
+  vi.stubGlobal('webapis', { appcommon: { AppCommonScreenSaverState: { SCREEN_SAVER_OFF: 0, SCREEN_SAVER_ON: 1 }, setScreenSaver } });
+  const stop = keepScreenOn();
+  expect(setScreenSaver).toHaveBeenLastCalledWith(0);
+  stop();
+  expect(setScreenSaver).toHaveBeenLastCalledWith(1);
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  setScreenSaver.mockImplementation(() => { throw new Error('refused'); });
+  expect(keepScreenOn).not.toThrow();
 });

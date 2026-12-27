@@ -6,7 +6,7 @@ export { isPointerDriven, pointerMoved, useWheelNavigation } from './pointer';
 export { dragScrollbar, initScrollbars } from './scrollbars';
 export { useMediaQuery } from './useMediaQuery';
 export { useOnlineStatus } from './useOnlineStatus';
-export { initTizen, isTizen, isWebOS } from './platform';
+export { initTizen, isTizen, isWebOS, keepScreenOn } from './platform';
 export { isPhoneOrTablet, lockLandscape } from './orientation';
 export { connectMqtt } from './mqtt';
 export type { MqttConnection } from './mqtt';

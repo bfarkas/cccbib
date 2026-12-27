@@ -40,3 +40,17 @@ export function initTizen() {
     if (!document.hidden) REFOCUS_MS.forEach((delay) => setTimeout(() => window.focus(), delay));
   });
 }
+
+// A Samsung TV starts its screen saver while a video plays, unless the app turns it off. The result turns it on again
+export function keepScreenOn() {
+  const appcommon = window.webapis?.appcommon;
+  const set = (state: 'SCREEN_SAVER_OFF' | 'SCREEN_SAVER_ON') => {
+    try {
+      appcommon?.setScreenSaver(appcommon.AppCommonScreenSaverState[state]);
+    } catch (error) {
+      console.error('Could not change the screen saver', error);
+    }
+  };
+  set('SCREEN_SAVER_OFF');
+  return () => set('SCREEN_SAVER_ON');
+}

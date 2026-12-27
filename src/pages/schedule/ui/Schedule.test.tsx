@@ -84,16 +84,16 @@ test('the details offer to watch the talk or to save it', () => {
   expect(screen.getByText('A notice')).toBeInTheDocument();
   key('Enter');
   const actions = () => [...document.querySelectorAll('.talkSheet .picker__item')].map((item) => item.textContent);
-  expect(actions()).toEqual(['Watch live', 'Add to Watchlist']);
+  expect(actions()).toEqual(['Watch live', 'Watch from the start', 'Add to Watchlist']);
   expect(screen.getByRole('dialog')).toHaveTextContent('Hall A \u2022 Day 1 \u2022 13:00 - 14:00');
   key('Enter');
   expect(playback.watch).toHaveBeenLastCalledWith(live.event!.talks[1], 'live');
   key('ArrowDown', 'ArrowDown', 'Enter');
   expect(readWatchlist()).toMatchObject([{ guid: 'now-a' }]);
-  expect(actions()).toEqual(['Watch live', 'Remove from Watchlist']);
+  expect(actions()).toEqual(['Watch live', 'Watch from the start', 'Remove from Watchlist']);
   key('Enter');
   expect(readWatchlist()).toEqual([]);
-  key('ArrowUp', 'Enter');
+  key('ArrowUp', 'ArrowUp', 'Enter');
   expect(playback.watch).toHaveBeenCalledTimes(2);
 
   // The player on top has the remote

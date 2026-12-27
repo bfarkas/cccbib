@@ -20,7 +20,7 @@ cp -R dist/. "$APP"
 rm -f "$APP/appinfo.json" "$APP/icon80.png"
 VERSION="$(node -p "require('./package.json').version")"
 sed "s/VERSION/$VERSION/" tizen/config.xml > "$APP/config.xml"
-# Samsung's player comes with the TV, which replaces $WEBAPIS
+# Samsung's own functions, here for the screen saver, come with the TV, which replaces $WEBAPIS
 node - "$APP/index.html" <<'JS'
 const fs = require('fs');
 const file = process.argv[2];

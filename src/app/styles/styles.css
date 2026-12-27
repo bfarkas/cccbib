@@ -3368,28 +3368,6 @@ html[data-webos] .conferenceView__gridLoading {
   text-overflow: ellipsis;
 }
 
-/* The picture of the Samsung player lies below the page, so everything above it has to be transparent */
-.player-video--avplay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 1920px;
-  height: 1080px;
-}
-
-html[data-avplay],
-html[data-avplay] body,
-html[data-avplay] #app,
-html[data-avplay] .player-fullscreen-container,
-html[data-avplay] .player-wrapper,
-html[data-avplay] .player-video--avplay {
-  background: transparent !important;
-}
-
-html[data-avplay] .appShell__nav {
-  visibility: hidden;
-}
-
 /* === SCHEDULE === */
 /* The grid starts below, so the head keeps one height for every talk */
 .scheduleView .title {

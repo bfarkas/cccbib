@@ -1,4 +1,4 @@
-import { expect, test, vi } from 'vitest';
+import { expect, test } from 'vitest';
 import { liveEvent } from '../../../../tests/fixtures';
 import { formatDay, formatTime, languageName } from './format';
 import { currentTalk, nextTalk, phaseOf, progressOf, watchOptions } from './programme';
@@ -16,13 +16,11 @@ test('a room has a current and a next talk', () => {
   expect(progressOf(running, running.end + 1)).toBe(100);
 });
 
-test('what can be watched follows the time, the recordings and the player', () => {
+test('what can be watched follows the time, the recordings', () => {
   expect(watchOptions(event, next, now)).toEqual([]);
   expect(watchOptions(event, past, now)).toEqual(['relive']);
   expect(watchOptions(event, runningB, runningB.end)).toEqual([]);
   expect(watchOptions({ ...event, released: [past.guid] }, past, now)).toEqual(['recording']);
-  expect(watchOptions(event, running, now)).toEqual(['live']);
-  vi.stubGlobal('webapis', { avplay: {} });
   expect(watchOptions(event, running, now)).toEqual(['live', 'restart']);
   expect(watchOptions({ ...event, streaming: false }, running, now)).toEqual(['restart']);
 });
