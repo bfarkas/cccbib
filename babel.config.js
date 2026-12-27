@@ -1,8 +1,8 @@
-// The app code gets the polyfills it uses. React and the carousel run on Chrome 68 as they are, and the replacements for native push, unshift, JSON, setImmediate and typed arrays would only slow the TV down
+// The app code gets the polyfills it uses. React and the carousel need no polyfills on Chrome 56 (Tizen 4) or later, and the replacements for native push, unshift, JSON, setImmediate and typed arrays would only slow the TV down
 module.exports = {
   compact: false,
   sourceType: 'unambiguous',
-  targets: { chrome: '68' },
+  targets: { chrome: '56' },
   presets: [
     '@babel/preset-env',
     '@babel/preset-typescript',

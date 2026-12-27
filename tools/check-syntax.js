@@ -9,7 +9,7 @@ let failed = false;
 
 for (const file of fs.readdirSync(dist).filter((name) => name.endsWith('.js'))) {
   try {
-    acorn.parse(fs.readFileSync(path.join(dist, file), 'utf8'), { ecmaVersion: 2019 });
+    acorn.parse(fs.readFileSync(path.join(dist, file), 'utf8'), { ecmaVersion: 2017 });
   } catch (error) {
     failed = true;
     console.error(`${file}: ${error.message}`);
@@ -17,7 +17,7 @@ for (const file of fs.readdirSync(dist).filter((name) => name.endsWith('.js'))) 
 }
 
 if (failed) {
-  console.error('Build output has syntax newer than ES2019, which Chrome 68 (webOS 5) cannot parse.');
+  console.error('Build output has syntax newer than ES2017, which Chrome 56 (Tizen 4) cannot parse.');
   process.exit(1);
 }
-console.log('Build output is ES2019 compatible.');
+console.log('Build output is ES2017 compatible.');

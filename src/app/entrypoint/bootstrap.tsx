@@ -10,7 +10,7 @@ import { seedQuery } from '@/shared/api';
 import { loadHomeCache } from '@/entities/conference';
 import { initRemote } from '@/features/remote-control';
 import { refreshMirrors } from '@/entities/talk';
-import { initScrollbars, isWebOS } from '@/shared/lib';
+import { initScrollbars, initTizen, isTizen, isWebOS } from '@/shared/lib';
 import { buildReport } from '@/app/model';
 import { backfillTalkDetails, startMqtt } from '@/app/model';
 
@@ -23,7 +23,9 @@ window.addEventListener('error', (e) => {
   }
 });
 
-if (isWebOS()) document.documentElement.setAttribute('data-webos', '');
+initTizen();
+// The attribute turns off what is too slow on a TV
+if (isWebOS() || isTizen()) document.documentElement.setAttribute('data-webos', '');
 initAppearance();
 initLanguage();
 initRemote();

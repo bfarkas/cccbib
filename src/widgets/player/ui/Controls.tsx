@@ -1,4 +1,5 @@
 import type { PlayerButton, Focus } from '../model/types';
+import type { ReactNode } from 'react';
 import React from 'react';
 import { IconArrowLeft } from '@tabler/icons-react';
 import { useSetting } from '@/shared/config';
@@ -7,7 +8,7 @@ import { ButtonIcon, osdIcon } from './osdIcon';
 
 const GROUPS = ['left', 'center', 'right'];
 
-export const Controls = React.memo(function Controls({ title, buttons, back, focus, video, visible = true, onSeek }: { title: string; buttons: PlayerButton[]; back?: { label: string; onPress: () => void }; focus: Focus; video: HTMLVideoElement | null; visible?: boolean; onSeek: (seconds: number) => void }) {
+export const Controls = React.memo(function Controls({ title, buttons, back, focus, video, visible = true, onSeek, kicker, progress }: { title: string; kicker?: ReactNode; progress?: ReactNode; buttons: PlayerButton[]; back?: { label: string; onPress: () => void }; focus: Focus; video: HTMLVideoElement | null; visible?: boolean; onSeek?: (seconds: number) => void }) {
   const [iconVariant] = useSetting('iconVariant');
   const backIcon = osdIcon(iconVariant, IconArrowLeft);
   return (
@@ -25,6 +26,7 @@ export const Controls = React.memo(function Controls({ title, buttons, back, foc
           </button>
         )}
         <div className="playerUI__meta">
+          {kicker}
           <div className="playerUI__title">{title}</div>
         </div>
       </div>
@@ -46,7 +48,7 @@ export const Controls = React.memo(function Controls({ title, buttons, back, foc
           </div>
         ))}
       </div>
-      <ProgressBar video={video} focused={focus.area === 'progress'} visible={visible} onSeek={onSeek} />
+      {progress || <ProgressBar video={video} focused={focus.area === 'progress'} visible={visible} onSeek={onSeek!} />}
     </div>
   );
 });

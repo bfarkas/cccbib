@@ -47,21 +47,23 @@ const Search = React.memo(function Search({ onClose, onSelectEvent, onFocusSideb
       return undefined;
     }
 
-    const abortController = new AbortController();
+    // Chrome 56 has no AbortController
+    const abortController = typeof AbortController === 'function' ? new AbortController() : null;
+    let aborted = false;
     const delay = submitNowRef.current ? 0 : SEARCH_DEBOUNCE_MS;
     submitNowRef.current = false;
     setLoading(true);
 
     const timer = setTimeout(async () => {
       try {
-        const found = await searchLectures(query, abortController.signal);
-        if (abortController.signal.aborted) return;
+        const found = await searchLectures(query, abortController?.signal);
+        if (aborted) return;
         setResults(found);
         setError(null);
         setSelectedIndex(0);
         setLoading(false);
       } catch (err) {
-        if ((err as Error).name === 'AbortError' || abortController.signal.aborted) return;
+        if ((err as Error).name === 'AbortError' || aborted) return;
         console.error('Search error details:', err);
         if ((err as Error).name === 'TypeError') {
           setError(t('Network error. Please check your internet connection or try again later.'));
@@ -74,7 +76,8 @@ const Search = React.memo(function Search({ onClose, onSelectEvent, onFocusSideb
 
     return () => {
       clearTimeout(timer);
-      abortController.abort();
+      aborted = true;
+      abortController?.abort();
     };
   }, [query, submitCount]);
 

@@ -17,6 +17,8 @@ const loadConferenceView = () => import('@/pages/conference');
 const loadPopularView = () => import('@/pages/popular');
 const loadEventsListView = () => import('@/pages/conferences');
 const loadSettings = () => import('@/pages/settings');
+const loadLiveView = () => import('@/pages/live');
+const loadScheduleView = () => import('@/pages/schedule');
 const loadWatchlistView = () => import('@/pages/watchlist');
 
 const PRELOAD_GAP_MS = 400;
@@ -42,6 +44,8 @@ const ConferenceView = lazyView(loadConferenceView);
 const PopularView = lazyView(loadPopularView);
 const EventsListView = lazyView(loadEventsListView);
 const Settings = lazyView(loadSettings);
+const LiveView = lazyView(loadLiveView);
+const ScheduleView = lazyView(loadScheduleView);
 const WatchlistView = lazyView(loadWatchlistView);
 
 function preloadViews() {
@@ -51,7 +55,7 @@ function preloadViews() {
     .catch(() => {}), Promise.resolve<unknown>(undefined));
 }
 
-const RESERVED_VIEWS = ['search', 'popular', 'recent', 'events', 'settings', 'watchlist'];
+const RESERVED_VIEWS = ['search', 'popular', 'recent', 'events', 'settings', 'watchlist', 'live', 'schedule'];
 
 const LazyView = ({ children }: React.PropsWithChildren) => (
   <ErrorBoundary>
@@ -140,6 +144,32 @@ function SelectedScreen({ selectedItem, onSelectItem, onFocusSidebar, sidebarFoc
     return (
       <LazyView>
         <WatchlistView
+          onClose={goHome}
+          onFocusSidebar={onFocusSidebar}
+          sidebarFocused={sidebarFocused}
+          setIsPlayerFullscreen={setIsPlayerFullscreen}
+        />
+      </LazyView>
+    );
+  }
+
+  if (selectedItem === 'live') {
+    return (
+      <LazyView>
+        <LiveView
+          onClose={goHome}
+          onFocusSidebar={onFocusSidebar}
+          sidebarFocused={sidebarFocused}
+          setIsPlayerFullscreen={setIsPlayerFullscreen}
+        />
+      </LazyView>
+    );
+  }
+
+  if (selectedItem === 'schedule') {
+    return (
+      <LazyView>
+        <ScheduleView
           onClose={goHome}
           onFocusSidebar={onFocusSidebar}
           sidebarFocused={sidebarFocused}

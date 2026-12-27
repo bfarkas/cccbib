@@ -5,6 +5,7 @@ const isBack = (e: KeyboardEvent) => e.key === 'Escape' || e.key === 'Backspace'
 const isStop = (e: KeyboardEvent) => e.keyCode === 413 || e.keyCode === 178;
 const isPlay = (e: KeyboardEvent) => e.keyCode === 415;
 const isPause = (e: KeyboardEvent) => e.keyCode === 19;
+const channelStep = (e: KeyboardEvent) => (e.key === 'ChannelUp' || e.key === 'PageUp' ? 1 : e.key === 'ChannelDown' || e.key === 'PageDown' ? -1 : 0);
 const isTogglePlay = (e: KeyboardEvent) => e.key === ' ' || e.key === 'Spacebar' || e.key === 'MediaPlayPause' || e.keyCode === 179;
 
 function handleSelectorKey(e: KeyboardEvent, ctx: KeyboardContext) {
@@ -68,7 +69,10 @@ function handleKey(e: KeyboardEvent, ref: React.RefObject<KeyboardContext>) {
     ctx.openSelector(name);
   };
 
-  if (isPause(e)) {
+  if (ctx.onChannel && channelStep(e)) {
+    consume();
+    ctx.onChannel(channelStep(e));
+  } else if (isPause(e)) {
     e.preventDefault();
     ctx.setPlaying(false);
     controls.focusButton('playpause');

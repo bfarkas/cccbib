@@ -29,6 +29,8 @@ export const Sidebar = ({ selectedItem, onSelectItem, focused }: { selectedItem:
 
   const menuItems: MenuItem[] = [
     { id: 'recent', label: t('Home') },
+    { id: 'live', label: t('Live') },
+    { id: 'schedule', label: t('Schedule') },
     { id: 'search', label: t('Search') },
     { id: 'popular', label: t('Popular') },
     { id: 'events', label: t('Events') },
@@ -92,7 +94,7 @@ export const Sidebar = ({ selectedItem, onSelectItem, focused }: { selectedItem:
 
   const renderItem = (item: MenuItem) => {
     const index = menuItems.indexOf(item);
-    const isSelected = selectedItem === item.id || (item.id === 'events' && selectedItem !== 'search' && selectedItem !== 'popular' && selectedItem !== 'recent' && selectedItem !== 'settings' && selectedItem !== 'watchlist');
+    const isSelected = selectedItem === item.id || (item.id === 'events' && !menuItems.some(({ id }) => id === selectedItem));
     const isHighlighted = selectedIndex === index && focused;
 
     return (

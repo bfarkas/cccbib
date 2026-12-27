@@ -1,5 +1,6 @@
-import type { Dispatch, ReactNode, SetStateAction } from 'react';
+import type { Dispatch, ReactNode, RefObject, SetStateAction } from 'react';
 import type { Talk } from '@/entities/talk';
+import type { LiveRoom, ProgrammeTalk } from '@/entities/live-event';
 import type { useControlsVisibility } from './useControlsVisibility';
 
 export type Selector = 'language' | 'subtitle' | 'aspect' | 'speed';
@@ -33,4 +34,24 @@ export interface KeyboardContext {
   setPlaying: Dispatch<SetStateAction<boolean>>;
   seek: (seconds: number) => void;
   toggleMute: () => void;
+  onChannel?: (step: number) => void;
 }
+
+export interface StreamHandle { seek: (seconds: number) => void }
+export type StreamState = 'loading' | 'playing' | 'ended' | 'failed';
+export interface StreamProps {
+  url: string;
+  playing: boolean;
+  // Seconds into the recording, or null for the present. Players open the growing playlist of a running talk at its end
+  startAt: number | null;
+  audio: number;
+  handle: RefObject<StreamHandle | null>;
+  onState: (state: StreamState) => void;
+  onAudioTracks: (count: number) => void;
+  onTime: (seconds: number, duration: number) => void;
+}
+
+export type Playback =
+  | { kind: 'live'; room: LiveRoom }
+  | { kind: 'relive'; talk: ProgrammeTalk }
+  | { kind: 'recording'; talk: Talk };

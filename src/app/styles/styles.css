@@ -1684,7 +1684,6 @@ video::cue {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
   padding: 12px 20px;
   background-color: rgba(0, 0, 0, 0.95);
   color: white;
@@ -1695,6 +1694,7 @@ video::cue {
 }
 
 .offline-banner svg {
+  margin-right: 10px;
   color: var(--accent);
 }
 
@@ -3309,6 +3309,374 @@ html[data-webos] .previewBackdrop__img {
 /* The grid spacers are never in view while the keys move the window, their spinner only redraws the page on every frame */
 html[data-webos] .conferenceView__gridLoading {
   display: none;
+}
+
+/* === LIVE === */
+:root {
+  /* Always means "now", so no theme changes it */
+  --live: #d92d20;
+}
+
+.liveBadge {
+  display: inline-block;
+  padding: 0 12px;
+  border-radius: var(--border-radius-sm);
+  background: var(--live);
+  color: #fff;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 34px;
+}
+
+.embla__slide__media .liveBadge {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  z-index: 2;
+}
+
+.previewMeta .liveBadge {
+  margin-right: 26px;
+}
+
+.embla__slide--idle .embla__slide__img {
+  opacity: 0.3;
+}
+
+.embla__slide--idle.active .embla__slide__img {
+  opacity: 0.55;
+}
+
+.livePlayer__room {
+  display: flex;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.livePlayer__room .liveBadge {
+  margin-right: 18px;
+}
+
+.livePlayer__next {
+  height: 40px;
+  overflow: hidden;
+  font-size: 24px;
+  line-height: 40px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* The picture of the Samsung player lies below the page, so everything above it has to be transparent */
+.player-video--avplay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1920px;
+  height: 1080px;
+}
+
+html[data-avplay],
+html[data-avplay] body,
+html[data-avplay] #app,
+html[data-avplay] .player-fullscreen-container,
+html[data-avplay] .player-wrapper,
+html[data-avplay] .player-video--avplay {
+  background: transparent !important;
+}
+
+html[data-avplay] .appShell__nav {
+  visibility: hidden;
+}
+
+/* === SCHEDULE === */
+/* The grid starts below, so the head keeps one height for every talk */
+.scheduleView .title {
+  width: 1700px;
+  height: 246px;
+  overflow: hidden;
+}
+
+.scheduleView .preview-title {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.scheduleView .previewMeta {
+  flex-wrap: nowrap;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.scheduleView .previewDescription {
+  max-width: 1500px;
+}
+
+.guideTabs {
+  position: fixed;
+  top: 296px;
+  left: var(--content-left);
+  z-index: 15;
+  display: flex;
+}
+
+.guideTab {
+  margin-right: 12px;
+  padding: 0 24px;
+  border-radius: var(--border-radius-md);
+  color: var(--text-muted);
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 52px;
+  cursor: pointer;
+}
+
+.guideTab--current {
+  background: var(--surface);
+  color: var(--accent-text);
+}
+
+.guideTab--focused {
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+}
+
+.guide {
+  position: fixed;
+  top: 364px;
+  right: 0;
+  bottom: 0;
+  left: var(--content-left);
+  overflow: hidden;
+}
+
+.guideRuler {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 230px;
+  height: 44px;
+}
+
+.guideRuler span {
+  position: absolute;
+  color: var(--text-muted);
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  line-height: 40px;
+}
+
+.guideRow {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 80px;
+  border-top: 1px solid var(--surface-hover);
+}
+
+.guideRoom {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  width: 220px;
+  height: 80px;
+  color: var(--text-muted);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.guideRow--active .guideRoom {
+  color: var(--text);
+}
+
+.guideLane {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 230px;
+  height: 80px;
+  overflow: hidden;
+}
+
+.guideTalk {
+  position: absolute;
+  top: 4px;
+  box-sizing: border-box;
+  height: 72px;
+  overflow: hidden;
+  padding: 5px 10px 0 17px;
+  border: 4px solid transparent;
+  border-radius: var(--border-radius-md);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.guideTalk__track {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 4px;
+  width: 5px;
+  border-radius: 3px;
+  background: var(--text-dim);
+}
+
+.guideTalk__title,
+.guideTalk__meta {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.guideTalk__title {
+  font-size: 23px;
+  font-weight: 600;
+  line-height: 30px;
+}
+
+.guideTalk__meta {
+  color: var(--text-muted);
+  font-size: 19px;
+  line-height: 24px;
+}
+
+.guideTalk--past {
+  background: var(--surface-alt);
+}
+
+.guideTalk--past .guideTalk__title {
+  color: var(--text-muted);
+}
+
+.guideTalk--now {
+  background: linear-gradient(rgba(217, 45, 32, 0.25), rgba(217, 45, 32, 0.25)), var(--surface);
+}
+
+.guideTalk--focused {
+  border-color: var(--accent);
+  box-shadow: var(--accent-glow);
+}
+
+.guideTalk--focused .guideTalk__title {
+  color: var(--text);
+}
+
+.guideNow {
+  position: absolute;
+  top: 40px;
+  bottom: 0;
+  z-index: 3;
+  width: 3px;
+  background: var(--live);
+  pointer-events: none;
+}
+
+.guideNow span {
+  position: absolute;
+  top: -37px;
+  left: -36px;
+  width: 75px;
+  border-radius: var(--border-radius-sm);
+  background: var(--live);
+  color: #fff;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 32px;
+  text-align: center;
+}
+
+.talkSheet__shade {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1001;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.talkSheet {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1002;
+  box-sizing: border-box;
+  width: 820px;
+  padding: 60px 56px;
+  overflow: hidden;
+  border-left: 1px solid var(--border-color);
+  background: var(--popup-bg);
+}
+
+.talkSheet h2 {
+  margin: 0;
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.talkSheet__meta {
+  margin: 16px 0 28px;
+  color: var(--text-muted);
+  font-size: 25px;
+  line-height: 1.45;
+}
+
+.talkSheet__text {
+  margin-top: 28px;
+  font-size: 25px;
+  line-height: 1.45;
+}
+
+.guideTrack {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-right: 12px;
+  border-radius: var(--border-radius-sm);
+}
+
+/* === CHROME 56 (TIZEN 4), WITHOUT GRID === */
+@supports not (display: grid) {
+  .conferenceView__grid {
+    --columns: 4;
+    display: flex;
+    flex-wrap: wrap;
+    margin-right: -16px;
+  }
+
+  .conferenceView__gridItem {
+    flex: 0 0 calc(100% / var(--columns) - 16px);
+    margin: 0 16px 16px 0;
+  }
+
+  .conferenceView__gridSpacer {
+    flex: 0 0 100%;
+  }
+
+  .picker__grid {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .picker__swatch {
+    flex: 0 0 9rem;
+    margin: 0 1rem 1rem 0;
+  }
+
+  /* display: contents is missing there too */
+  .playerUI__icon--idle,
+  .playerUI__button:not(:disabled):hover .playerUI__icon--active,
+  .playerUI__button--focused .playerUI__icon--active {
+    display: flex;
+  }
 }
 
 /* === SMALL SCREENS === */

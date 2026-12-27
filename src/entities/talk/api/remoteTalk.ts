@@ -13,6 +13,11 @@ export function talkReference(link: unknown) {
 export async function fetchTalk(link: unknown): Promise<Talk> {
   const reference = talkReference(link);
   if (!reference) throw new Error('Only media.ccc.de/v/ links are accepted');
+  return fetchTalkByGuid(reference);
+}
+
+// The endpoint takes the ID of a talk as well as the name in its link
+export async function fetchTalkByGuid(reference: string): Promise<Talk> {
   const response = await fetch(`${API_BASE}/events/${encodeURIComponent(reference)}`, { headers: { Accept: 'application/json' } });
   if (!response.ok) throw new Error(`Talk request failed (${response.status})`);
   const talk = fromRest(await response.json());

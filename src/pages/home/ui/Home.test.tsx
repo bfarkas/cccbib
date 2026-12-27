@@ -1,20 +1,25 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { Home } from './Home';
-import { EventCarousel } from './EventCarousel';
-import { conference, json, talk } from '../../../../tests/fixtures';
+import { EventCarousel } from '@/widgets/event-carousel';
+import { conference, json, liveEvent, talk } from '../../../../tests/fixtures';
 import { formatDuration, readFocusedTalk, type Talk } from '@/entities/talk';
 import { seedQuery, updateQuery } from '@/shared/api';
 import { setSetting } from '@/shared/config';
 import { replacePlaybackHistory, removePlaybackHistoryItem } from '@/features/playback-history';
 import type { RecentData } from '@/entities/conference';
-import type { CarouselApi } from '../model/types';
+import type { LiveEvent } from '@/entities/live-event';
+import type { CarouselApi } from '@/widgets/event-carousel';
 
 const carousel = vi.hoisted(() => ({ options: {} as { startIndex?: number }, starts: [] as (number | undefined)[], canScrollPrev: vi.fn(() => false), canScrollNext: vi.fn(() => true), selectedScrollSnap: vi.fn(() => 0), slideNodes: vi.fn(() => [1, 2, 3]), scrollNext: vi.fn(), scrollPrev: vi.fn(), scrollTo: vi.fn(), reInit: vi.fn(), on: vi.fn(), off: vi.fn() }));
 vi.mock('embla-carousel-react', () => ({ default: (options: { startIndex?: number }) => { carousel.options = options; carousel.starts.push(options.startIndex); return [() => {}, carousel]; } }));
-vi.mock('@/widgets/player', () => ({ Player: ({ event, onClose }: { event: Talk; onClose: () => void }) => <button onClick={onClose}>Close {event.title}</button> }));
+const openLive = vi.hoisted(() => vi.fn());
+const noEventPlayer = vi.hoisted(() => ({ EventPlayer: () => null, useEventPlayback: () => ({ playback: null, notice: '', open: openLive, close() {} }) }));
+const live = vi.hoisted(() => ({ event: null as LiveEvent | null }));
+vi.mock('@/entities/live-event', async (importOriginal) => ({ ...await importOriginal<object>(), useLiveEvent: () => ({ event: live.event, loaded: true }) }));
+vi.mock('@/widgets/player', () => ({ ...noEventPlayer, Player: ({ event, onClose }: { event: Talk; onClose: () => void }) => <button onClick={onClose}>Close {event.title}</button> }));
 vi.mock('@/entities/talk', async (importOriginal) => { const original = await importOriginal<typeof import('@/entities/talk')>(); return { ...original, formatDuration: vi.fn(original.formatDuration) }; });
-vi.mock('@/widgets/talk-preview', () => ({ Preview: ({ event }: { event: Talk }) => <div data-testid="preview">{event.title}</div> }));
+vi.mock('@/widgets/talk-preview', () => ({ ProgrammePreview: ({ title, room }: { title: string; room: string }) => <div data-testid="programme">{title} in {room}</div>, Preview: ({ event }: { event: Talk }) => <div data-testid="preview">{event.title}</div> }));
 const rows = () => Array.from({ length: 7 }, (_, i) => conference({ id: `c${i}`, title: `Conference ${i}`, lectures: { nodes: [talk({ guid: `a${i}`, title: `A${i}` }), talk({ guid: `b${i}`, title: `B${i}` }), talk({ guid: `c${i}`, title: `C${i}`, persons: [], subtitles: undefined, images: {} })] } }));
 const props = () => ({ active: true, onReady: vi.fn(), onFocusSidebar: vi.fn(), sidebarFocused: false, setIsPlayerFullscreen: vi.fn() });
 const key = (value: string, keyCode = 0) => fireEvent.keyDown(window, { key: value, keyCode });
@@ -587,4 +592,23 @@ test('the grip of the home bar keeps its size while it is held and fits the rows
   expect(rowsView.scrollTop).toBeCloseTo((400 / 750) * 4900);
   fireEvent.mouseUp(window);
   expect(parseFloat(thumb.style.height)).toBe(12.5);
+});
+
+test('while an event streams the first row holds its running talks, and a tile opens the room', async () => {
+  vi.setSystemTime(liveEvent().talks[1].start + 60000);
+  live.event = liveEvent();
+  const view = render(<Home {...props()} />); await tick();
+  try {
+    expect(view.container.querySelector('.embla__container_vertical')).toHaveTextContent(/^Live now/);
+    expect(view.container.querySelectorAll('.liveBadge')).toHaveLength(2);
+    expect(screen.getByTestId('programme')).toHaveTextContent('Running A in Hall A');
+    key('ArrowRight'); await tick();
+    expect(screen.getByTestId('programme')).toHaveTextContent('Running B in Hall B');
+    key('Enter'); await tick();
+    expect(openLive).toHaveBeenCalledWith({ kind: 'live', room: live.event.rooms[1] });
+    fireEvent.click(view.container.querySelectorAll('.embla__slide__img')[0]); await tick();
+    expect(openLive).toHaveBeenLastCalledWith({ kind: 'live', room: live.event.rooms[0] });
+    key('ArrowDown'); await tick();
+    expect(screen.getByTestId('preview')).toHaveTextContent('A0');
+  } finally { live.event = null; }
 });

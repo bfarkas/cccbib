@@ -2,17 +2,21 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Profiler } from 'react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { readFocusedTalk, type Talk } from '@/entities/talk';
-import { conference, json, talk } from '../../../tests/fixtures';
+import type { LiveEvent } from '@/entities/live-event';
+import { conference, json, liveEvent, talk } from '../../../tests/fixtures';
 import Popular from '@/pages/popular';
 import Conferences from '@/pages/conferences';
 import Conference from '@/pages/conference';
 import Watchlist from '@/pages/watchlist';
-import { writeWatchlist } from '@/features/watchlist';
+import { addToWatchlistStore, writeWatchlist } from '@/features/watchlist';
 import { setSetting } from '@/shared/config';
 
 const query = vi.hoisted(() => ({ data: undefined as unknown, error: null as Error | null }));
 vi.mock('@/shared/api', async importOriginal => ({ ...await importOriginal<typeof import('@/shared/api')>(), useQuery: () => query }));
-vi.mock('@/widgets/player', () => ({ Player: ({ event, onClose }: { event: Talk; onClose: () => void }) => <button onClick={onClose}>Close {event.title}</button> }));
+const live = vi.hoisted(() => ({ event: null as LiveEvent | null, playback: null as unknown, notice: '', watch: vi.fn(), openRecording: vi.fn() }));
+const noEventPlayer = vi.hoisted(() => ({ EventPlayer: () => <div>Event player</div>, useEventPlayback: () => ({ ...live, open() {}, close() {} }) }));
+vi.mock('@/entities/live-event', async (importOriginal) => ({ ...await importOriginal<object>(), useLiveEvent: () => ({ event: live.event, loaded: true }) }));
+vi.mock('@/widgets/player', () => ({ ...noEventPlayer, Player: ({ event, onClose }: { event: Talk; onClose: () => void }) => <button onClick={onClose}>Close {event.title}</button> }));
 vi.mock('@/widgets/talk-preview', () => ({ Preview: ({ event }: { event: Talk }) => <div data-testid="preview">{event?.title}</div> }));
 const props = () => ({ onClose: vi.fn(), onFocusSidebar: vi.fn(), sidebarFocused: false, setIsPlayerFullscreen: vi.fn() });
 beforeEach(() => { query.data = undefined; query.error = null; setSetting('uiLanguage', 'en'); });
@@ -386,4 +390,27 @@ test.each([[false, true], [true, false]])('in the conference grid on a touch scr
     expect(screen.getByRole('button', { name: 'Close Talk 0' })).toBeInTheDocument();
   }
   vi.unstubAllGlobals();
+});
+
+test('a watchlist talk without a recording opens what there is by now', () => {
+  vi.useFakeTimers();
+  const event = liveEvent();
+  vi.setSystemTime(event.talks[1].start + 60000);
+  for (const { guid, title } of event.talks.slice(0, 4)) addToWatchlistStore(talk({ guid, title, videos: [] }));
+  live.event = event;
+  const view = render(<Watchlist {...props()} />);
+  try {
+    fireEvent.click(screen.getByText('Past A'));
+    expect(live.watch).toHaveBeenLastCalledWith(event.talks[0], 'relive');
+    fireEvent.click(screen.getByText('Running A'));
+    expect(live.watch).toHaveBeenLastCalledWith(event.talks[1], 'live');
+    fireEvent.click(screen.getByText('Next A'));
+    expect(live.openRecording).toHaveBeenLastCalledWith('next-a');
+    live.event = null; live.playback = { kind: 'live' }; live.notice = 'A notice';
+    view.rerender(<Watchlist {...props()} />);
+    expect(screen.getByText('Event player')).toBeInTheDocument();
+    expect(screen.getByText('A notice')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Past A'));
+    expect(live.openRecording).toHaveBeenLastCalledWith('past-a');
+  } finally { Object.assign(live, { event: null, playback: null, notice: '' }); }
 });

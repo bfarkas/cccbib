@@ -1,15 +1,17 @@
 import type { RecentData } from '@/entities/conference';
 import type { PlaybackPageProps } from '@/shared/ui';
-import type { CarouselApi, HomeRow, TalkSelection } from '../model/types';
+import type { HomeRow, TalkSelection } from '../model/types';
+import type { CarouselApi } from '@/widgets/event-carousel';
 import React, { useState, useRef, useEffect, useLayoutEffect, useMemo, useCallback, useDeferredValue } from 'react';
 import { GET_RECENT_CONFERENCES, RECENT_KEY, mergeRecent } from '@/entities/conference';
 import { useFocusedTalk } from '@/entities/talk';
-import { isWebOS, useMediaQuery, useWindowEvent } from '@/shared/lib';
+import { isTizen, isWebOS, useMediaQuery, useWindowEvent } from '@/shared/lib';
 import { useQuery, graphqlRequest, updateQuery } from '@/shared/api';
-import { Preview } from '@/widgets/talk-preview';
+import { Preview, ProgrammePreview } from '@/widgets/talk-preview';
 import { handleArrowLeft, handleArrowRight } from '../model/navigation';
-import { EventCarousel } from './EventCarousel';
-import { Player } from '@/widgets/player';
+import { currentTalk, useLiveEvent, useNow } from '@/entities/live-event';
+import { EventCarousel, roomTiles } from '@/widgets/event-carousel';
+import { EventPlayer, Player, useEventPlayback } from '@/widgets/player';
 import { usePlaybackHistory } from '@/features/playback-history';
 import { saveHomeCache } from '@/entities/conference';
 import { LoadingScreen, PageScrollbar, Spinner } from '@/shared/ui';
@@ -22,12 +24,16 @@ const ROWS_BELOW = 3;
 const KEEP_ABOVE = 2;
 const KEEP_BELOW = 4;
 const CONTINUE_KEY = 'continueWatching';
+const LIVE_KEY = 'live';
 export const Home = React.memo(function Home({ active, onReady, onFocusSidebar, sidebarFocused, setIsPlayerFullscreen, onOpenConference }: Omit<PlaybackPageProps, 'onClose'> & { active: boolean; onReady: () => void; onOpenConference?: (conferenceId: string) => void }) {
   const t = useTranslation();
   const compact = useMediaQuery('(max-width: 900px)');
   const touch = useMediaQuery('(max-width: 1279px) and (hover: none)');
   const [selectedPlayerItem, setSelectedPlayerItem] = useState<TalkSelection | null>(null);
-  const playerIsOpen = selectedPlayerItem !== null;
+  const { event: liveEvent } = useLiveEvent();
+  const now = useNow();
+  const { playback, open: openLive, close: closeLive } = useEventPlayback(liveEvent, setIsPlayerFullscreen);
+  const playerIsOpen = selectedPlayerItem !== null || playback !== null;
   // The saved position changes every 10 seconds while a video plays, the page below shows it once the player closes
   const liveHistory = usePlaybackHistory();
   const heldHistory = useRef(liveHistory);
@@ -45,6 +51,10 @@ export const Home = React.memo(function Home({ active, onReady, onFocusSidebar, 
   const conferences = data?.conferencesRecent;
   const rows = useMemo<HomeRow[]>(() => {
     const list: HomeRow[] = [];
+    const running = liveEvent?.streaming ? liveEvent.rooms.filter((room) => currentTalk(liveEvent, room.id, now)) : [];
+    if (liveEvent && running.length > 0) {
+      list.push({ key: LIVE_KEY, title: t('Live now'), ...roomTiles(liveEvent, running, now, t), conferenceTitleAt: () => liveEvent.title });
+    }
     if (playbackHistory.length > 0) {
       list.push({
         key: CONTINUE_KEY,
@@ -61,7 +71,7 @@ export const Home = React.memo(function Home({ active, onReady, onFocusSidebar, 
       conferenceTitleAt: () => conference.title || '',
     }));
     return list;
-  }, [conferences, playbackHistory, t]);
+  }, [conferences, playbackHistory, liveEvent, now, t]);
   const activeRow = Math.max(0, rows.findIndex(row => row.key === activeKey));
 
   useEffect(() => {
@@ -106,7 +116,8 @@ export const Home = React.memo(function Home({ active, onReady, onFocusSidebar, 
     const index = activeEvents[row.key] || 0;
     return { event: row.events.lectures.nodes[index] || null, conferenceTitle: row.conferenceTitleAt(index) };
   }, [rows, activeRow, activeEvents]);
-  useFocusedTalk(activeBrowseSelection.event, active && !sidebarFocused && !playerIsOpen);
+  const activeRoom = rows[activeRow]?.rooms?.[activeEvents[LIVE_KEY] || 0];
+  useFocusedTalk(activeRoom ? null : activeBrowseSelection.event, active && !sidebarFocused && !playerIsOpen);
 
   useEffect(() => {
     const previousHistory = previousPlaybackHistoryRef.current;
@@ -193,12 +204,13 @@ export const Home = React.memo(function Home({ active, onReady, onFocusSidebar, 
     if (!row || !event) return;
     setActiveKey(row.key);
     setActiveEvents(current => ({ ...current, [row.key]: index }));
+    if (row.rooms) { openLive({ kind: 'live', room: row.rooms[index] }); return; }
     setSelectedPlayerItem({ event, conferenceTitle: row.conferenceTitleAt(index) });
     setIsPlayerFullscreen(true);
-  }, [rows, setIsPlayerFullscreen]);
+  }, [rows, setIsPlayerFullscreen, openLive]);
 
   // The remote has no pointer, so the conference names only open their page in a browser
-  const openConference = isWebOS() ? undefined : onOpenConference;
+  const openConference = isWebOS() || isTizen() ? undefined : onOpenConference;
 
   const closePlayer = useCallback(() => {
     setSelectedPlayerItem(null);
@@ -231,6 +243,7 @@ export const Home = React.memo(function Home({ active, onReady, onFocusSidebar, 
 
     } else if (e.key === 'Enter') {
       if (!activeBrowseSelection.event) return;
+      if (activeRoom) { openLive({ kind: 'live', room: activeRoom }); return; }
       setSelectedPlayerItem(activeBrowseSelection);
       setIsPlayerFullscreen(true)
     } else if (!row) {
@@ -273,9 +286,13 @@ export const Home = React.memo(function Home({ active, onReady, onFocusSidebar, 
           />
         </div>
       )}
-      <div style={{ pointerEvents: playerIsOpen ? 'none' : 'auto' }}>
+      {playback && <EventPlayer event={liveEvent} playback={playback} onChange={openLive} onClose={closeLive} />}
+      <div className={playback ? 'pageUnderPlayer' : undefined} style={{ pointerEvents: playerIsOpen ? 'none' : 'auto' }}>
         <div className="fluidContainer">
-          {activeBrowseSelection.event && !compact && <Preview event={activeBrowseSelection.event} disableVideo={playerIsOpen} />}
+          {activeRoom && liveEvent && activeBrowseSelection.event && !compact && (
+            <ProgrammePreview title={activeBrowseSelection.event.title} description={activeBrowseSelection.event.description} room={activeRoom.name} talk={currentTalk(liveEvent, activeRoom.id, now)} live picture={activeBrowseSelection.event.images.posterUrl} />
+          )}
+          {activeBrowseSelection.event && !activeRoom && !compact && <Preview event={activeBrowseSelection.event} disableVideo={playerIsOpen} />}
           <div className="container">
             <div className="embla_vertical">
               <div className="embla__viewport homeRows" ref={scrollerRef} onScroll={onScroll} data-wheel="scroll" data-wheel-main>
@@ -298,6 +315,7 @@ export const Home = React.memo(function Home({ active, onReady, onFocusSidebar, 
                             conferenceTitle={row.title}
                             onOpenConference={row.conferenceId && openConference ? () => openConference(row.conferenceId!) : undefined}
                             playbackProgressByGuid={playbackProgressByGuid}
+                            details={row.details}
                             showDescription={compact}
                             pictureOnly={touch}
                             onHover={hoverTile}

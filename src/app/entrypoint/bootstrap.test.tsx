@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { seedQuery } from '@/shared/api';
 import { loadHomeCache } from '@/entities/conference';
 import { refreshMirrors } from '@/entities/talk';
-import { initScrollbars, isWebOS } from '@/shared/lib';
+import { initScrollbars, isTizen, isWebOS } from '@/shared/lib';
 import { backfillTalkDetails, buildReport, startMqtt } from '@/app/model';
 
 vi.mock('react-dom/client', () => ({ createRoot: vi.fn(() => ({ render: vi.fn() })) }));
@@ -14,7 +14,7 @@ const language = vi.hoisted(() => ({ ready: undefined as Promise<void> | undefin
 vi.mock('@/shared/i18n', () => ({ initLanguage: vi.fn(), loadActiveLanguage: vi.fn(() => language.ready) }));
 vi.mock('@/features/remote-control', () => ({ initRemote: vi.fn() }));
 vi.mock('@/entities/talk', () => ({ refreshMirrors: vi.fn() }));
-vi.mock('@/shared/lib', () => ({ initScrollbars: vi.fn(), isWebOS: vi.fn(() => false) }));
+vi.mock('@/shared/lib', () => ({ initScrollbars: vi.fn(), initTizen: vi.fn(), isTizen: vi.fn(() => false), isWebOS: vi.fn(() => false) }));
 vi.mock('@/shared/api', () => ({ seedQuery: vi.fn() }));
 vi.mock('@/entities/conference', () => ({ RECENT_KEY: 'recent', loadHomeCache: vi.fn() }));
 vi.mock('@/app/model', () => ({ backfillTalkDetails: vi.fn(), buildReport: vi.fn(), startMqtt: vi.fn() }));
@@ -45,8 +45,9 @@ test.each([false, true])('startup mounts React and seeds cached conferences when
   window.removeEventListener('error', handler as EventListener);
 });
 
-test.each([[true, true], [false, false]])('the page is marked as running on webOS only there: %s', async (tv, marked) => {
-  vi.mocked(isWebOS).mockReturnValue(tv);
+test.each([[true, false, true], [false, true, true], [false, false, false]])('the page is marked as running on a TV only there: webOS %s, Tizen %s', async (webos, tizen, marked) => {
+  vi.mocked(isWebOS).mockReturnValue(webos);
+  vi.mocked(isTizen).mockReturnValue(tizen);
   vi.mocked(loadHomeCache).mockReturnValue(null);
   language.ready = Promise.resolve();
   document.documentElement.removeAttribute('data-webos');

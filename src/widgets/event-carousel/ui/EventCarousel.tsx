@@ -1,5 +1,5 @@
 import type { Conference } from '@/entities/conference';
-import type { CarouselApi } from '../model/types';
+import type { CarouselApi, TileDetails } from '../model/types';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import useEmblaCarousel from 'embla-carousel-react';
 import { IconWorld, IconBadgeCc, IconAspectRatio } from '@tabler/icons-react';
@@ -7,20 +7,21 @@ import { pointerMoved, useImagePreload } from '@/shared/lib';
 import { formatDuration, isOddAspect } from '@/entities/talk';
 import { useSetting } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
+import { LiveBadge } from '@/shared/ui';
 
 type Lecture = Conference['lectures']['nodes'][number];
 interface SlideMeta { hasMultipleLanguages: boolean; hasSubtitles?: boolean; oddAspect: boolean }
 interface SlideProps {
-  lecture: Lecture; index: number; meta: SlideMeta; selected: boolean; near: boolean; progress: number; showDescription: boolean; pictureOnly: boolean;
+  lecture: Lecture; index: number; meta: SlideMeta; selected: boolean; near: boolean; progress: number; showDescription: boolean; pictureOnly: boolean; details?: TileDetails;
   t: ReturnType<typeof useTranslation>; onPointer: (event: React.MouseEvent, index: number) => void; onPick: (index: number) => void;
 }
 
 // A key press changes the selection of two slides of a row, so the others keep their markup
-const Slide = React.memo(function Slide({ lecture: e, index, meta, selected, near, progress, showDescription, pictureOnly, t, onPointer, onPick }: SlideProps) {
+const Slide = React.memo(function Slide({ lecture: e, index, meta, selected, near, progress, showDescription, pictureOnly, details, t, onPointer, onPick }: SlideProps) {
   const { hasMultipleLanguages, hasSubtitles, oddAspect } = meta;
   return (
     <div
-      className={selected ? 'embla__slide active' : 'embla__slide'}
+      className={`embla__slide${selected ? ' active' : ''}${details?.idle ? ' embla__slide--idle' : ''}`}
       onMouseMove={(event) => onPointer(event, index)}
       onClick={pictureOnly ? undefined : () => onPick(index)}
     >
@@ -32,6 +33,7 @@ const Slide = React.memo(function Slide({ lecture: e, index, meta, selected, nea
           decoding="async"
           alt={e.title}
         />
+        {details?.live && <LiveBadge />}
         {(hasMultipleLanguages || hasSubtitles || oddAspect) && (
           <div className="embla__slide__icons">
             {oddAspect && <IconAspectRatio className={`slide-icon${hasMultipleLanguages || hasSubtitles ? ' slide-icon--mr' : ''}`} stroke={1.75} />}
@@ -51,9 +53,10 @@ const Slide = React.memo(function Slide({ lecture: e, index, meta, selected, nea
       <div className="embla__slide__text">
         <div className="embla__slide__title">{e.title}</div>
         <div className="embla__slide__meta">
-          {formatDuration(e.duration)}
-          {e.persons && e.persons.length > 0 ? ` \u2022 ${e.persons.join(', ')}` : ''}
+          {details ? details.meta : formatDuration(e.duration)}
+          {!details && e.persons && e.persons.length > 0 ? ` \u2022 ${e.persons.join(', ')}` : ''}
         </div>
+        {details?.note && <div className="embla__slide__meta">{details.note}</div>}
         {showDescription && e.description && <div className="embla__slide__description">{e.description}</div>}
       </div>
     </div>
@@ -72,11 +75,12 @@ export const EventCarousel = React.memo(function EventCarousel({
   conferenceTitle,
   onOpenConference,
   playbackProgressByGuid,
+  details,
   showDescription = false,
   pictureOnly = false,
   onHover,
   onOpen,
-}: { eventApis: React.RefObject<CarouselApi[]>; events: Pick<Conference, 'lectures'>; activeEvent: number; rowIndex: number; active?: boolean; near?: boolean; conferenceTitle: string; onOpenConference?: () => void; playbackProgressByGuid?: Map<string, number>; showDescription?: boolean; pictureOnly?: boolean; onHover?: (row: number, index: number) => void; onOpen?: (row: number, index: number) => void }) {
+}: { eventApis: React.RefObject<CarouselApi[]>; events: Pick<Conference, 'lectures'>; activeEvent: number; rowIndex: number; active?: boolean; near?: boolean; conferenceTitle: string; onOpenConference?: () => void; playbackProgressByGuid?: Map<string, number>; details?: Map<string, TileDetails>; showDescription?: boolean; pictureOnly?: boolean; onHover?: (row: number, index: number) => void; onOpen?: (row: number, index: number) => void }) {
     const t = useTranslation();
     const [language] = useSetting('language');
     // A slide the pointer chose stays put, scrolling to it would move the slides under the cursor
@@ -189,7 +193,8 @@ export const EventCarousel = React.memo(function EventCarousel({
                   meta={eventMetadata[ei]}
                   selected={active && center === ei}
                   near={near}
-                  progress={playbackProgressByGuid?.get(e.guid) || 0}
+                  progress={details?.get(e.guid)?.progress || playbackProgressByGuid?.get(e.guid) || 0}
+                  details={details?.get(e.guid)}
                   showDescription={showDescription}
                   pictureOnly={pictureOnly}
                   t={t}

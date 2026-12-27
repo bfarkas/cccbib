@@ -13,14 +13,17 @@ vi.mock('@/pages/conferences', () => ({ default: ({ onClose, onSelectEvent, sele
 </div> }));
 vi.mock('@/pages/conference', () => ({ default: ({ onClose, conferenceId }: PageProps & { conferenceId: string }) => <button onClick={onClose}>Close conference {conferenceId}</button> }));
 vi.mock('@/pages/popular', () => ({ default: ({ onClose }: PageProps) => <button onClick={onClose}>Close popular</button> }));
+vi.mock('@/pages/live', () => ({ default: ({ onClose }: PageProps) => <button onClick={onClose}>Close live</button> }));
+vi.mock('@/pages/schedule', () => ({ default: ({ onClose }: PageProps) => <button onClick={onClose}>Close schedule</button> }));
 vi.mock('@/pages/watchlist', () => ({ default: ({ onClose }: PageProps) => <button onClick={onClose}>Close watchlist</button> }));
 vi.mock('@/pages/settings', () => ({ default: ({ onClose }: PageProps) => <button onClick={onClose}>Close settings</button> }));
-vi.mock('@/widgets/player', () => ({ Player: ({ onClose }: { onClose: () => void }) => <button onClick={onClose}>Close player</button> }));
+const noEventPlayer = vi.hoisted(() => ({ EventPlayer: () => null, useEventPlayback: () => ({ playback: null, notice: '', open() {}, close() {}, watch() {}, openRecording() {} }) }));
+vi.mock('@/widgets/player', () => ({ ...noEventPlayer, Player: ({ onClose }: { onClose: () => void }) => <button onClick={onClose}>Close player</button> }));
 
 function Harness({ initial, fullscreen }: { initial: string; fullscreen: (value: boolean) => void }) {
   const [selectedItem, onSelectItem] = useState(initial);
   return <>
-    {['recent', 'search', 'popular', 'events', 'watchlist', 'settings', 'other-conference', ''].map(item => <button key={item} onClick={() => onSelectItem(item)}>Go {item || 'empty'}</button>)}
+    {['recent', 'search', 'popular', 'events', 'watchlist', 'live', 'schedule', 'settings', 'other-conference', ''].map(item => <button key={item} onClick={() => onSelectItem(item)}>Go {item || 'empty'}</button>)}
     <Screens selectedItem={selectedItem} onSelectItem={onSelectItem} onFocusSidebar={() => {}} sidebarFocused={false} setIsPlayerFullscreen={fullscreen} />
   </>;
 }
@@ -58,7 +61,7 @@ test('screen preloading and all other screen close actions retain the app naviga
   render(<Harness initial="recent" fullscreen={fullscreen} />);
   fireEvent.click(screen.getByText('Preload screens'));
   await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
-  for (const name of ['popular', 'watchlist', 'settings']) {
+  for (const name of ['popular', 'watchlist', 'live', 'schedule', 'settings']) {
     fireEvent.click(screen.getByText(`Go ${name}`)); await settle();
     fireEvent.click(screen.getByText(`Close ${name}`));
     expect(screen.getByText('Preload screens')).toBeInTheDocument();

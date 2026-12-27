@@ -2,7 +2,8 @@ import type { Talk } from '@/entities/talk';
 import type { PlaybackPageProps } from '@/shared/ui';
 import React, { useState, useEffect, useCallback } from 'react';
 import { IconHeartOff } from '@tabler/icons-react';
-import { Player } from '@/widgets/player';
+import { useLiveEvent, watchOptions } from '@/entities/live-event';
+import { EventPlayer, Player, useEventPlayback } from '@/widgets/player';
 import { ListView } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { useFocusedTalk } from '@/entities/talk';
@@ -13,7 +14,9 @@ const WatchlistView = React.memo(function WatchlistView({ onClose, onFocusSideba
   const [watchlist, setWatchlist] = useState<Talk[]>(readWatchlist);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [selectedEvent, setSelectedEvent] = useState<Talk | null>(null);
-  const playerIsOpen = selectedEvent !== null;
+  const { event: liveEvent } = useLiveEvent();
+  const { playback, notice, open, close, watch, openRecording } = useEventPlayback(liveEvent, setIsPlayerFullscreen);
+  const playerIsOpen = selectedEvent !== null || playback !== null;
   useFocusedTalk(watchlist[selectedIndex], !sidebarFocused && !playerIsOpen);
 
   useEffect(() => {
@@ -29,9 +32,17 @@ const WatchlistView = React.memo(function WatchlistView({ onClose, onFocusSideba
   }, []);
 
   const handleSelect = useCallback((item: Talk) => {
+    // Saved from the schedule, before there was a recording
+    if (item.videos.length === 0) {
+      const talk = liveEvent?.talks.find(({ guid }) => guid === item.guid);
+      const [option] = liveEvent && talk ? watchOptions(liveEvent, talk, Date.now()) : [];
+      if (talk && option) watch(talk, option);
+      else openRecording(item.guid);
+      return;
+    }
     setSelectedEvent(item);
     setIsPlayerFullscreen(true);
-  }, [setIsPlayerFullscreen]);
+  }, [setIsPlayerFullscreen, liveEvent, watch, openRecording]);
 
   const renderItem = useCallback((event: Talk, _index: number, near: boolean) => (
     <>
@@ -65,6 +76,8 @@ const WatchlistView = React.memo(function WatchlistView({ onClose, onFocusSideba
           />
         </div>
       )}
+      {playback && <EventPlayer event={liveEvent} playback={playback} onChange={open} onClose={close} />}
+      {notice && <div className="remote-notice">{notice}</div>}
       <div className={playerIsOpen ? 'pageUnderPlayer' : undefined}>
         <ListView
           title={t('Watchlist')}

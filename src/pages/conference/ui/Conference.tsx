@@ -312,7 +312,7 @@ const ConferenceView = React.memo(function ConferenceView({ conferenceId, onFocu
           <div
             className="conferenceView__grid"
             ref={gridRef}
-            style={{ gridTemplateColumns: `repeat(${eventsPerRow}, minmax(0, 1fr))` }}
+            style={{ gridTemplateColumns: `repeat(${eventsPerRow}, minmax(0, 1fr))`, '--columns': eventsPerRow } as React.CSSProperties}
           >
             {topSpacerHeight > 0 && (
               <div

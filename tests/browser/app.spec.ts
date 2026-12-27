@@ -579,7 +579,7 @@ test.describe('on a phone', () => {
     await expect(page.locator('.sidebar__brand')).toHaveCount(0);
     await expect(page.locator('.sidebarItem').filter({ hasText: 'Home' })).toHaveCount(0);
     const cells = await page.locator('.sidebar .sidebarItem').evaluateAll((elements) => elements.map((element) => Math.round(element.getBoundingClientRect().width)));
-    expect(cells).toHaveLength(6);
+    expect(cells).toHaveLength(8);
     expect(Math.max(...cells) - Math.min(...cells)).toBeLessThanOrEqual(1);
     const root = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
     expect(root).toBeGreaterThan(6);

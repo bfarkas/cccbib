@@ -1,3 +1,4 @@
+export { LiveBadge } from './LiveBadge';
 export { OfflineBanner } from './OfflineBanner';
 export { ErrorBoundary } from './ErrorBoundary';
 export { LoadingScreen, Spinner } from './Spinner';

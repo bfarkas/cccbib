@@ -1,4 +1,4 @@
-import type { CarouselApi } from './types';
+import type { CarouselApi } from '@/widgets/event-carousel';
 
 type SetActiveEvents = React.Dispatch<React.SetStateAction<Record<string, number>>>;
 

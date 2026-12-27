@@ -15,9 +15,10 @@ vi.mock('../routing/Screens', () => ({ Screens: (props: { selectedItem: string; 
   <button onClick={() => props.setIsPlayerFullscreen(true)}>Play on screen</button><button onClick={() => props.setIsPlayerFullscreen(false)}>Stop on screen</button>
 </div> }));
 const mounted = vi.hoisted(() => ({ count: 0 }));
+const noEventPlayer = vi.hoisted(() => ({ EventPlayer: () => null, useEventPlayback: () => ({ playback: null, notice: '', open() {}, close() {}, watch() {}, openRecording() {} }) }));
 vi.mock('@/widgets/player', async () => {
   const { useState } = await import('react');
-  return { Player: ({ event, onClose, onClosing, startAt }: { event: Talk; onClose: () => void; onClosing?: () => void; startAt?: number }) => {
+  return { ...noEventPlayer, Player: ({ event, onClose, onClosing, startAt }: { event: Talk; onClose: () => void; onClosing?: () => void; startAt?: number }) => {
     const [number] = useState(() => { mounted.count += 1; return mounted.count; });
     return <><button onClick={onClose}>Close {event.title}</button><button onClick={onClosing}>Closing {event.title}</button><span>Player {number} start {String(startAt)}</span></>;
   } };
@@ -51,7 +52,7 @@ test('the pointer moves focus between the side menu and the screen and the wheel
   fireEvent.mouseMove(view.container.querySelector('.appShell__nav')!, { clientX: 21, clientY: 301 });
   vi.setSystemTime(Date.now() + 500);
   fireEvent(view.container.querySelector('.appShell__nav')!, new WheelEvent('wheel', { deltaY: 100, bubbles: true, cancelable: true }));
-  expect(view.container.querySelector('.sidebarItem--highlighted')).toHaveTextContent('Search');
+  expect(view.container.querySelector('.sidebarItem--highlighted')).toHaveTextContent('Live');
 });
 
 test('a talk playing on a screen leaves the menu and the layout as they are, only a talk from outside replaces the screens', async () => {
@@ -82,7 +83,7 @@ test('a wheel notch over the closed side menu expands it before stepping through
   expect(view.container.querySelector('.sidebarItem--highlighted')).toHaveTextContent('Home');
   act(() => { vi.advanceTimersByTime(130); });
   wheel();
-  expect(view.container.querySelector('.sidebarItem--highlighted')).toHaveTextContent('Search');
+  expect(view.container.querySelector('.sidebarItem--highlighted')).toHaveTextContent('Live');
 });
 
 test('app opens remote talks, queues extras, updates the same talk, and restores its screen', async () => {

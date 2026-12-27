@@ -1,12 +1,14 @@
 import {
   IconSearch, IconSearchFilled, IconHome, IconHomeFilled, IconTrendingUp, IconLayoutGrid, IconLayoutGridFilled,
   IconBookmark, IconBookmarkFilled, IconSettings, IconSettingsFilled, IconPalette, IconPaletteFilled, IconTextSize,
-  IconPlayerPlay, IconPlayerPlayFilled, IconBadgeCc, IconBadgeCcFilled, IconInfoCircle, IconInfoCircleFilled,
+  IconPlayerPlay, IconPlayerPlayFilled, IconBadgeCc, IconBadgeCcFilled, IconBroadcast, IconCalendarEvent, IconCalendarEventFilled, IconInfoCircle, IconInfoCircleFilled,
 } from '@tabler/icons-react';
 
 const PAIRS: Record<string, [typeof IconSearch, typeof IconSearch | null]> = {
   search: [IconSearch, IconSearchFilled],
   recent: [IconHome, IconHomeFilled],
+  live: [IconBroadcast, null],
+  schedule: [IconCalendarEvent, IconCalendarEventFilled],
   popular: [IconTrendingUp, null],
   events: [IconLayoutGrid, IconLayoutGridFilled],
   watchlist: [IconBookmark, IconBookmarkFilled],
