@@ -104,7 +104,8 @@ function ListViewComponent<T extends { guid?: string; slug?: string; acronym?: s
     if (!observer.current || observer.current.root !== root) {
       if (observer.current) observer.current.io.disconnect();
       const io = new IntersectionObserver((entries) => entries.forEach((entry) => {
-        const reached = entry.isIntersecting ? nearRows.current.get(entry.target) : undefined;
+        // Chrome 56 on Tizen 4 has no isIntersecting
+        const reached = (entry.isIntersecting ?? entry.intersectionRatio > 0) ? nearRows.current.get(entry.target) : undefined;
         if (!reached) return;
         nearRows.current.delete(entry.target);
         io.unobserve(entry.target);

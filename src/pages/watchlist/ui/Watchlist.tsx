@@ -2,15 +2,17 @@ import type { Talk } from '@/entities/talk';
 import type { PlaybackPageProps } from '@/shared/ui';
 import React, { useState, useEffect, useCallback, useLayoutEffect, useMemo, useRef } from 'react';
 import { IconChevronRight, IconHeartOff } from '@tabler/icons-react';
-import { formatDate, formatTime, useLiveEvent, watchOptions } from '@/entities/live-event';
+import { formatDate, formatTime, useLiveEvent, useNow, watchOptions } from '@/entities/live-event';
 import { EventPlayer, Player, useEventPlayback } from '@/widgets/player';
-import { ListView } from '@/shared/ui';
+import { ListView, LiveBadge } from '@/shared/ui';
 import { useLanguage, useTranslation } from '@/shared/i18n';
 import { useFocusedTalk } from '@/entities/talk';
 import { readWatchlist, refreshWatchlist } from '@/features/watchlist';
 import { useSetting } from '@/shared/config';
 import { useWindowEvent } from '@/shared/lib';
 import { ORDERS, scheduledAt, sortWatchlist } from '../model/order';
+
+const REFRESH_MS = 5 * 60 * 1000;
 
 const WatchlistView = React.memo(function WatchlistView({ onClose, onFocusSidebar, sidebarFocused, setIsPlayerFullscreen }: PlaybackPageProps) {
   const t = useTranslation();
@@ -23,6 +25,13 @@ const WatchlistView = React.memo(function WatchlistView({ onClose, onFocusSideba
   const { playback, notice, open, close, watch, openRecording } = useEventPlayback(liveEvent, setIsPlayerFullscreen);
   const starts = useMemo(() => new Map(liveEvent?.talks.map(({ guid, start }) => [guid, start])), [liveEvent]);
   const watchlist = useMemo(() => sortWatchlist(saved, order, starts), [saved, order, starts]);
+  const now = useNow();
+  // What opens for a talk that was saved from the schedule and has no recording yet
+  const offerFor = useCallback((guid: string, time: number) => {
+    const talk = liveEvent?.talks.find((item) => item.guid === guid);
+    const [option] = liveEvent && talk ? watchOptions(liveEvent, talk, time) : [];
+    return talk && option ? { talk, option } : null;
+  }, [liveEvent]);
   const playerIsOpen = selectedEvent !== null || playback !== null;
   useFocusedTalk(watchlist[selectedIndex], !sidebarFocused && !playerIsOpen);
 
@@ -31,13 +40,20 @@ const WatchlistView = React.memo(function WatchlistView({ onClose, onFocusSideba
 
     window.addEventListener('storage', loadWatchlist);
     window.addEventListener('watchlistUpdate', loadWatchlist);
-    refreshWatchlist();
 
     return () => {
       window.removeEventListener('storage', loadWatchlist);
       window.removeEventListener('watchlistUpdate', loadWatchlist);
     };
   }, []);
+
+  // Recordings come out while the list is open or a talk plays
+  useEffect(() => {
+    if (playerIsOpen) return undefined;
+    refreshWatchlist();
+    const timer = setInterval(refreshWatchlist, REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [playerIsOpen]);
 
   // The selection stays on its talk when new dates move the talk
   const shown = useRef(watchlist);
@@ -65,18 +81,18 @@ const WatchlistView = React.memo(function WatchlistView({ onClose, onFocusSideba
   const handleSelect = useCallback((item: Talk) => {
     // Saved from the schedule, before there was a recording
     if (item.videos.length === 0) {
-      const talk = liveEvent?.talks.find(({ guid }) => guid === item.guid);
-      const [option] = liveEvent && talk ? watchOptions(liveEvent, talk, Date.now()) : [];
-      if (talk && option) watch(talk, option);
+      const offer = offerFor(item.guid, Date.now());
+      if (offer) watch(offer.talk, offer.option);
       else openRecording(item.guid);
       return;
     }
     setSelectedEvent(item);
     setIsPlayerFullscreen(true);
-  }, [setIsPlayerFullscreen, liveEvent, watch, openRecording]);
+  }, [setIsPlayerFullscreen, offerFor, watch, openRecording]);
 
   const renderItem = useCallback((event: Talk, _index: number, near: boolean) => {
     const start = scheduledAt(event, starts);
+    const option = event.videos.length > 0 ? 'recording' : offerFor(event.guid, now)?.option;
     const date = order === 'release'
       ? event.releaseDate && formatDate(Date.parse(event.releaseDate), language)
       : start && `${formatDate(start, language)}, ${formatTime(start)}`;
@@ -94,9 +110,9 @@ const WatchlistView = React.memo(function WatchlistView({ onClose, onFocusSideba
           {[event.conference_title, date].filter(Boolean).join(' \u2022 ')}
         </div>
       </div>
-      {event.videos.length > 0 && <div className="watchlistView__recording">{`\u25B6 ${t('Recording')}`}</div>}
+      {option && <div className="watchlistView__recording">{option === 'live' ? <LiveBadge /> : `\u25B6 ${option === 'recording' ? t('Recording') : 'ReLive'}`}</div>}
     </>);
-  }, [t, language, order, starts]);
+  }, [t, language, order, starts, offerFor, now]);
 
   return (
     <>

@@ -145,6 +145,39 @@ test('popular and watchlist load a thumbnail only once its row is within reach o
   expect(saved()).toEqual([['https://static.media.ccc.de/thumb.svg', 'First saved']]);
 });
 
+test('a row loads its thumbnail in a browser that only reports how much of it is visible', () => {
+  let report: IntersectionObserverCallback = () => {};
+  vi.stubGlobal('IntersectionObserver', class { constructor(callback: IntersectionObserverCallback) { report = callback; } observe() {} unobserve() {} disconnect() {} });
+  writeWatchlist([talk()]);
+  const { container } = render(<Watchlist {...props()} />);
+  const src = (intersectionRatio: number) => {
+    act(() => report([{ target: container.querySelector('.listItem')!, intersectionRatio }] as unknown as IntersectionObserverEntry[], {} as IntersectionObserver));
+    return container.querySelector('.watchlistView__thumbnail')!.getAttribute('src');
+  };
+  expect([src(0), src(0.5)]).toEqual([null, 'https://static.media.ccc.de/thumb.svg']);
+});
+
+test('the watchlist looks for recordings when it opens, after a talk and every five minutes', () => {
+  vi.useFakeTimers();
+  const fetching = vi.fn(async () => json({}, 404));
+  vi.stubGlobal('fetch', fetching);
+  writeWatchlist([talk()]);
+  const view = render(<Watchlist {...props()} />);
+  try {
+    expect(fetching).toHaveBeenCalledTimes(1);
+    act(() => { vi.advanceTimersByTime(300000); });
+    expect(fetching).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByText('Test talk'));
+    act(() => { vi.advanceTimersByTime(900000); });
+    expect(fetching).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByText('Close Test talk'));
+    expect(fetching).toHaveBeenCalledTimes(3);
+  } finally {
+    view.unmount();
+    vi.useRealTimers();
+  }
+});
+
 test('the list and grid pages tell which talk the pointer or the remote is on and let go of it with the menu and the player', () => {
   const callbacks = props();
   writeWatchlist([talk(), talk({ guid: 'second', title: 'Sparse' })]);
@@ -429,6 +462,8 @@ test('a watchlist talk without a recording opens what there is by now', () => {
   live.event = event;
   const view = render(<Watchlist {...props()} />);
   try {
+    const marks = [...view.container.querySelectorAll('.listItem')].map((row) => [row.querySelector('.watchlistView__title')!.textContent, row.querySelector('.watchlistView__recording')?.textContent]);
+    expect(marks).toEqual(expect.arrayContaining([['Past A', '\u25B6 ReLive'], ['Running A', 'Live'], ['Next A', undefined]]));
     fireEvent.click(screen.getByText('Past A'));
     expect(live.watch).toHaveBeenLastCalledWith(event.talks[0], 'relive');
     fireEvent.click(screen.getByText('Running A'));
