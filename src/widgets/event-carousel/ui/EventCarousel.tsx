@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import useEmblaCarousel from 'embla-carousel-react';
 import { IconWorld, IconBadgeCc, IconAspectRatio } from '@tabler/icons-react';
 import { pointerMoved, useImagePreload } from '@/shared/lib';
-import { formatDuration, isOddAspect } from '@/entities/talk';
+import { audioLanguages, formatDuration, isOddAspect } from '@/entities/talk';
 import { useSetting } from '@/shared/config';
 import { useTranslation } from '@/shared/i18n';
 import { LiveBadge } from '@/shared/ui';
@@ -134,13 +134,8 @@ export const EventCarousel = React.memo(function EventCarousel({
 
     const eventMetadata = useMemo(() => {
       return events.lectures.nodes.map(e => {
-        const availableLanguages = [...new Set(
-          e.videos
-            .filter(v => v.mimeType === "video/webm" && v.url && v.language)
-            .flatMap(v => v.language.split('-'))
-        )];
         return {
-          hasMultipleLanguages: availableLanguages.length > 1,
+          hasMultipleLanguages: audioLanguages(e.videos).length > 1,
           hasSubtitles: e.subtitles && e.subtitles.length > 0,
           oddAspect: isOddAspect(e.videos, language)
         };

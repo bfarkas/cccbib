@@ -347,6 +347,23 @@ test('seek nudges settle video and skip paused, ended, and active seeking states
   fireEvent.seeked(video); await tick(300);
 });
 
+test('a talk with MP4 files only offers its languages, and each one plays its own file', async () => {
+  const file = (language: string) => ({ ...talk().videos[0], mimeType: 'video/mp4', url: `https://static.media.ccc.de/${language}.mp4`, language });
+  const view = setup({ event: talk({ videos: ['eng', 'deu', 'eng-deu'].map(file) }) });
+  await tick(1000);
+  expect(view.container.querySelector('video')!.outerHTML).toContain('deu.mp4');
+  fireEvent.click(screen.getByRole('button', { name: 'German' }));
+  fireEvent.click(screen.getByText('English'));
+  await tick(1000);
+  expect(view.container.querySelector('video')!.outerHTML).toContain('/eng.mp4');
+  view.unmount();
+  setSetting('language', 'auto');
+  const original = setup({ event: talk({ videos: ['deu', 'eng', 'eng-deu'].map(file) }) });
+  await tick(1000);
+  expect(original.container.querySelector('video')!.outerHTML).toContain('/eng.mp4');
+  original.unmount();
+});
+
 test('player renders missing recordings and language and aspect fallbacks', async () => {
   const view = setup({ event: talk({ videos: [] }) });
   expect(screen.getByText('No recording available')).toBeVisible();

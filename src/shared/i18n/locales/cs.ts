@@ -23,7 +23,6 @@ export default {
   "Progress cleared: {title}": "Postup smazán: {title}",
   "Watchlist updated ({count})": "Seznam aktualizován ({count})",
   "Progress updated ({count})": "Postup aktualizován ({count})",
-  "Auto ({languages})": "Auto ({languages})",
   "Multi-Audio ({language})": "Více zvukových stop ({language})",
   "Subtitles Off": "Titulky vypnuty",
   "Subtitles ({language})": "Titulky ({language})",

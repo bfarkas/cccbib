@@ -1,6 +1,6 @@
 import type { Talk } from '@/entities/talk';
 import React, { useMemo, useState, useEffect, useRef, useCallback } from 'react';
-import { getPreviewVideo, formatSeconds, releaseVideo, isOddAspect, previewFit, rememberMirror, videoSources } from '@/entities/talk';
+import { audioLanguages, getPreviewVideo, formatSeconds, releaseVideo, isOddAspect, previewFit, rememberMirror, videoSources } from '@/entities/talk';
 import { IconEye, IconClock, IconUser, IconWorld, IconBadgeCc, IconAspectRatio } from '@tabler/icons-react';
 import { useSetting } from '@/shared/config';
 import { useIdle } from '@/shared/lib';
@@ -104,11 +104,7 @@ export const Preview = React.memo(function Preview({ event, disableVideo = false
     const previewTimestamp = useMemo(() => Math.floor(Math.random() * event.duration / 2), [event.guid, event.duration]);
 
     // Check if multiple audio languages are available
-    const availableLanguages = useMemo(() => [...new Set(
-        event.videos
-            .filter(v => v.mimeType === "video/webm" && v.url && v.language)
-            .flatMap(v => v.language.split('-'))
-    )], [event.videos]);
+    const availableLanguages = useMemo(() => audioLanguages(event.videos), [event.videos]);
     const hasMultipleLanguages = availableLanguages.length > 1;
 
     // Check if subtitles are available

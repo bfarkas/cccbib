@@ -1,5 +1,5 @@
 export const LANGUAGES = [
-  { code: 'auto', name: 'Auto' },
+  { code: 'auto', name: 'Original' },
   { code: 'deu', name: 'German' },
   { code: 'eng', name: 'English' },
   { code: 'fin', name: 'Finnish' },
@@ -361,7 +361,7 @@ export const PLAYBACK_SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map((speed) =>
 
 export const SETTING_DEFAULTS = {
   uiLanguage: 'auto',
-  language: 'deu',
+  language: 'auto',
   subtitleLanguage: 'none',
   subtitleSize: 'medium',
   subtitleFont: 'default',

@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { getVideo, getPreviewVideo, isOddAspect, previewFit, releaseVideo, formatDuration, formatSeconds } from './media';
+import { audioLanguages, getVideo, getPreviewVideo, isOddAspect, previewFit, releaseVideo, formatDuration, formatSeconds } from './media';
 import { talk } from '../../../../tests/fixtures';
 
 const recording = talk().videos[0];
@@ -22,7 +22,7 @@ test('video selection resolves ties and handles missing recordings', () => {
   expect(getVideo([{ ...recording, width: undefined }], 'deu')[0]).toBeTruthy();
   expect(getVideo([recording, { ...recording, url: '' }, { ...recording, mimeType: 'audio/mp3' }], 'auto')[0]).toBe(recording);
   expect(getVideo([{ ...recording, mimeType: 'video/mp4' }], 'auto')[0]?.mimeType).toBe('video/mp4');
-  expect(getVideo([], 'auto')).toEqual([null, null]);
+  expect(getVideo([], 'auto')).toEqual([null, undefined]);
   expect(getVideo([])).toEqual([null, undefined]);
   expect(getVideo([{ ...recording, url: '' }, { ...recording, mimeType: 'audio/mp3' }])).toEqual([null, undefined]);
   expect(getVideo([{ ...recording, language: '' }], 'deu')[0]).toBeTruthy();
@@ -73,4 +73,11 @@ test('releasing a decoder pauses and unloads video, including failed elements', 
 test.each([[0, '0:00'], [-1, '0:00'], [NaN, '0:00'], [65, '1:05'], [3601, '1:00:01'], [59.9, '1:00']])('formats duration %s', (seconds, expected) => {
   expect(formatDuration(seconds)).toBe(expected);
   expect(formatSeconds(3661)).toBe('01:01:01');
+});
+
+test('the audio languages come from every kind of video file, each once', () => {
+  const file = (mimeType: string, language: string, url = 'video') => ({ ...recording, mimeType, language, url });
+  expect(audioLanguages([file('video/mp4', 'eng'), file('video/mp4', 'deu'), file('video/webm', 'deu-eng-fra')])).toEqual(['deu', 'eng', 'fra']);
+  expect(getVideo([file('video/mp4', 'eng'), file('video/mp4', 'deu', 'original'), file('video/webm', 'deu-eng')], 'auto')[0]?.url).toBe('original');
+  expect(audioLanguages([file('audio/mpeg', 'eng'), file('video/mp4', ''), file('video/mp4', 'deu', '')])).toEqual([]);
 });

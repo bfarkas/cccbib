@@ -23,7 +23,6 @@ export default {
   "Progress cleared: {title}": "Progresso apagado: {title}",
   "Watchlist updated ({count})": "A minha lista foi atualizada ({count})",
   "Progress updated ({count})": "Progresso atualizado ({count})",
-  "Auto ({languages})": "Auto ({languages})",
   "Multi-Audio ({language})": "Multiáudio ({language})",
   "Subtitles Off": "Legendas desativadas",
   "Subtitles ({language})": "Legendas ({language})",

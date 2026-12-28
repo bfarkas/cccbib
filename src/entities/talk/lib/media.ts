@@ -1,18 +1,15 @@
 import type { Recording } from '../model/types';
 
+// The languages a talk can be heard in, the original first: files with several languages name it first.
+// Recordings that are just out often have MP4 files only
+export function audioLanguages(videos: Recording[]) {
+  const languages = videos.filter(({ mimeType, url, language }) => /^video\/(webm|mp4)$/.test(mimeType) && url && language).map(({ language }) => language);
+  return [...new Set([...languages.filter((language) => language.includes('-')), ...languages].flatMap((language) => language.split('-')))];
+}
+
 // Returns [recording, recordingLanguage] for best matching video
 export function getVideo(videos: Recording[], preferredLanguage = 'deu'): [Recording | null, string | null | undefined] {
-      if (preferredLanguage === 'auto') {
-        const widest = (mimeType: string) => videos
-          .filter(s => s.mimeType === mimeType && s.url)
-          .reduce<Recording | null>((best, s) => (!best || (s.width || 0) > (best.width || 0) ? s : best), null);
-        const recording = widest("video/webm") || widest("video/mp4");
-        if (recording) {
-          return [recording, recording.language];
-        }
-        return [null, null];
-      }
-
+      const language = preferredLanguage === 'auto' ? audioLanguages(videos)[0] : preferredLanguage;
       let bestMatch: Recording | null = null;
       let bestPriority = 0;
       const isBetter = (priority: number, video: Recording) => priority > bestPriority
@@ -28,8 +25,8 @@ export function getVideo(videos: Recording[], preferredLanguage = 'deu'): [Recor
 
         if (video.language) {
           const languages = video.language.split('-');
-          const isExactMatch = languages.length === 1 && languages[0] === preferredLanguage;
-          const includesLanguage = languages.includes(preferredLanguage);
+          const isExactMatch = languages.length === 1 && languages[0] === language;
+          const includesLanguage = languages.includes(language);
 
           // Priority: 6=single WEBM, 5=single MP4, 4=multi WEBM, 3=multi MP4, 2=any WEBM, 1=any MP4
           let priority = 0;
@@ -62,6 +59,7 @@ export function getVideo(videos: Recording[], preferredLanguage = 'deu'): [Recor
 
       return [bestMatch, bestMatch?.language];
 }
+
 export function isOddAspect(videos: Recording[], preferredLanguage?: string) {
   const [recording] = getVideo(videos || [], preferredLanguage);
   if (!recording || !recording.width || !recording.height) return false;

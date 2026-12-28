@@ -23,7 +23,6 @@ export default {
   "Progress cleared: {title}": "Usunięto postęp: {title}",
   "Watchlist updated ({count})": "Lista zaktualizowana ({count})",
   "Progress updated ({count})": "Postęp zaktualizowany ({count})",
-  "Auto ({languages})": "Auto ({languages})",
   "Multi-Audio ({language})": "Wiele ścieżek audio ({language})",
   "Subtitles Off": "Napisy wyłączone",
   "Subtitles ({language})": "Napisy ({language})",

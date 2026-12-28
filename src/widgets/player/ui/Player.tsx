@@ -4,7 +4,7 @@ import {
   IconWorld, IconWorldFilled, IconBadgeCc, IconBadgeCcFilled, IconAspectRatio, IconAspectRatioFilled, IconPlayerTrackPrev, IconPlayerTrackPrevFilled, IconPlayerTrackNext, IconPlayerTrackNextFilled,
   IconPlayerPlay, IconPlayerPlayFilled, IconPlayerPause, IconPlayerPauseFilled, IconVolume, IconVolumeOff, IconBookmark, IconBookmarkFilled, IconBug, IconBugFilled, IconGauge, IconGaugeFilled,
 } from '@tabler/icons-react';
-import { getVideo, releaseVideo } from '@/entities/talk';
+import { audioLanguages, getVideo, releaseVideo } from '@/entities/talk';
 import { videoSources, rememberMirror } from '@/entities/talk';
 import { getSavedPlaybackPosition, removePlaybackHistoryItem } from '@/features/playback-history';
 import { LANGUAGE_NAMES, ASPECT_RATIOS, PLAYBACK_SPEEDS } from '@/shared/config';
@@ -198,11 +198,7 @@ export const Player = React.memo(function Player({ event, conferenceTitle, onClo
     preferredSubtitleLanguage,
   });
 
-  const availableLanguages = useMemo(() => [...new Set(
-    event.videos
-      .filter(v => v.mimeType === 'video/webm' && v.url && v.language)
-      .flatMap(v => v.language.split('-'))
-  )], [event.videos]);
+  const availableLanguages = useMemo(() => audioLanguages(event.videos), [event.videos]);
 
   const hasMultipleLanguages = availableLanguages.length > 1;
 
@@ -544,14 +540,11 @@ export const Player = React.memo(function Player({ event, conferenceTitle, onClo
   const toggleMute = useCallback(() => setIsMuted((muted) => !muted), []);
 
   const languageButtonLabel = useMemo(() => {
-    if (language === 'auto' && recordingLanguage) {
-      return t('Auto ({languages})', { languages: recordingLanguage.split('-').map(languageName).join('-') });
-    }
     if (isMultiLanguage) {
       return t('Multi-Audio ({language})', { language: languageName(language) });
     }
     return languageName(language);
-  }, [language, recordingLanguage, isMultiLanguage, t, languageName]);
+  }, [language, isMultiLanguage, t, languageName]);
 
   const buttons = useMemo(() => {
     const list: PlayerButton[] = [];
