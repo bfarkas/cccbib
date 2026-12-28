@@ -340,4 +340,9 @@ export default {
   "Previous room": "Poprzednia sala",
   "Next room": "Następna sala",
   "No picture right now, trying again": "Teraz brak obrazu, ponawiam próbę",
+  "Sort by": "Sortuj według",
+  "Date added": "Data dodania",
+  "Release date": "Data publikacji",
+  "Scheduled date": "Data w programie",
+  "Title": "Tytuł",
 };

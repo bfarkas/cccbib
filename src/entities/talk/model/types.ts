@@ -25,6 +25,8 @@ export interface Talk {
   images: { thumbUrl?: string; posterUrl?: string };
   videos: Recording[];
   subtitles?: SubtitleSource[];
+  date?: string | null;
+  releaseDate?: string | null;
   detailsChecked?: boolean;
 }
 
@@ -50,6 +52,8 @@ export interface RestTalk {
   original_language?: string;
   thumb_url?: string;
   poster_url?: string;
+  date?: string | null;
+  release_date?: string | null;
   recordings?: RestRecording[];
 }
 

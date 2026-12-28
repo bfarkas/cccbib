@@ -23,6 +23,8 @@ export const fromRest = (event: RestTalk): Talk => ({
   viewCount: event.view_count,
   persons: event.persons || [],
   conference_title: event.conference_title,
+  date: event.date,
+  releaseDate: event.release_date,
   images: { thumbUrl: event.thumb_url, posterUrl: event.poster_url },
   videos: (event.recordings || [])
     .filter((r) => r.mime_type && r.mime_type.includes('video'))

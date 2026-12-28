@@ -6,6 +6,7 @@ const TIME = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digi
 
 export const formatTime = (time: number) => TIME.format(time);
 export const formatDay = (time: number, locale: string) => new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: ZONE }).format(time);
+export const formatDate = (time: number, locale: string) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: ZONE }).format(time);
 
 // The schedule has codes such as de or pt-BR, the app names languages by codes such as deu
 export function languageName(code: string) {

@@ -88,6 +88,35 @@ test('watchlist page opens with the saved talks and never shows the empty messag
   expect(painted[0]).not.toContain('Your watchlist is empty');
 });
 
+test('watchlist marks recordings, sorts with the right key and keeps the selected talk when the list changes', () => {
+  setSetting('watchlistOrder', 'added');
+  const zebra = talk({ guid: 'z', title: 'Zebra', date: '2026-12-27T10:00:00Z', releaseDate: '2026-12-28' });
+  const apple = talk({ guid: 'a', title: 'Apple', videos: [], date: '2999-12-28T10:00:00Z' });
+  writeWatchlist([zebra, apple]);
+  const callbacks = props();
+  const view = render(<Watchlist {...callbacks} />);
+  const rows = () => [...view.container.querySelectorAll('.listItem')];
+  const titles = () => rows().map((row) => row.querySelector('.watchlistView__title')!.textContent);
+  const order = () => view.container.querySelector('.guideTab--current')!.textContent;
+  expect(rows().map((row) => Boolean(row.querySelector('.watchlistView__recording')))).toEqual([true, false]);
+  expect(rows()[0]).toHaveTextContent('Dec 27, 2026, 11:00');
+  fireEvent.keyDown(window, { key: 'ArrowDown' });
+  fireEvent.keyDown(window, { key: 'ArrowRight' });
+  expect([order(), titles()]).toEqual(['Release date', ['Zebra', 'Apple']]);
+  expect(rows()[0]).toHaveTextContent('Dec 28, 2026');
+  expect(rows()[0]).toHaveClass('listItem--selected');
+  fireEvent.click(screen.getByText('Title'));
+  expect(titles()).toEqual(['Apple', 'Zebra']);
+  expect(rows()[0]).toHaveClass('listItem--selected');
+  act(() => { writeWatchlist([zebra, apple, talk({ guid: '0', title: 'Aardvark', releaseDate: '2026-12-28' })]); });
+  expect(titles()).toEqual(['Aardvark', 'Apple', 'Zebra']);
+  expect(rows()[1]).toHaveClass('listItem--selected');
+  view.rerender(<Watchlist {...callbacks} sidebarFocused />);
+  fireEvent.keyDown(window, { key: 'ArrowRight' });
+  expect(order()).toBe('Title');
+  setSetting('watchlistOrder', 'added');
+});
+
 const reachRows = () => {
   const observers: { callback: IntersectionObserverCallback }[] = [];
   vi.stubGlobal('IntersectionObserver', class {

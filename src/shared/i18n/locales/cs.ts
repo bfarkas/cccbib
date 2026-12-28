@@ -340,4 +340,9 @@ export default {
   "Previous room": "Předchozí sál",
   "Next room": "Další sál",
   "No picture right now, trying again": "Obraz teď není k dispozici, zkouším to znovu",
+  "Sort by": "Řadit podle",
+  "Date added": "Datum přidání",
+  "Release date": "Datum zveřejnění",
+  "Scheduled date": "Datum v programu",
+  "Title": "Název",
 };

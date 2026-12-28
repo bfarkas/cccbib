@@ -340,4 +340,9 @@ export default {
   "Previous room": "Salle précédente",
   "Next room": "Salle suivante",
   "No picture right now, trying again": "Pas d'image pour le moment, nouvel essai",
+  "Sort by": "Trier par",
+  "Date added": "Date d'ajout",
+  "Release date": "Date de publication",
+  "Scheduled date": "Date prévue",
+  "Title": "Titre",
 };

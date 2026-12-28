@@ -340,4 +340,9 @@ export default {
   "Previous room": "Vorige zaal",
   "Next room": "Volgende zaal",
   "No picture right now, trying again": "Nu geen beeld, nieuwe poging",
+  "Sort by": "Sorteren op",
+  "Date added": "Datum toegevoegd",
+  "Release date": "Publicatiedatum",
+  "Scheduled date": "Geplande datum",
+  "Title": "Titel",
 };

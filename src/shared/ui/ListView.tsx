@@ -12,7 +12,7 @@ interface ListViewProps<T> {
  emptyMessage?: string; selectedIndex: number; setSelectedIndex: React.Dispatch<React.SetStateAction<number>>;
  onClose: () => void; onSelect: (item: T, index: number) => void; onFocusSidebar: () => void;
  sidebarFocused: boolean; disabled?: boolean; renderItem: RenderItem<T>;
- className?: string; itemClassName?: string; selectedItemClassName?: string; countLabel?: string | null;
+ className?: string; itemClassName?: string; selectedItemClassName?: string; countLabel?: string | null; headerControls?: React.ReactNode;
 }
 
 interface ListRowProps<T> {
@@ -89,6 +89,7 @@ function ListViewComponent<T extends { guid?: string; slug?: string; acronym?: s
   itemClassName,
   selectedItemClassName,
   countLabel,
+  headerControls,
 }: ListViewProps<T>) {
   const t = useTranslation();
   const selectedItemRef = useRef<HTMLDivElement | null>(null);
@@ -272,6 +273,7 @@ function ListViewComponent<T extends { guid?: string; slug?: string; acronym?: s
         {countLabel && (
           <p className={`${className}__count`}>{countLabel}</p>
         )}
+        {headerControls}
       </div>
       <div className={`${className}__list scrollable`} ref={containerRef} onScroll={followScroll} data-wheel="scroll" data-wheel-main>
         {topSpacerHeight > 0 && (

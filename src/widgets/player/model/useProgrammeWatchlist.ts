@@ -8,7 +8,7 @@ export function useProgrammeWatchlist(event: LiveEvent, talk?: ProgrammeTalk) {
     if (!talk) return;
     toggleWatchlist({
       guid: talk.guid, title: talk.title, description: talk.description, duration: Math.round((talk.end - talk.start) / 1000), persons: talk.persons,
-      conference_title: event.title, images: {}, videos: [],
+      conference_title: event.title, images: {}, videos: [], date: new Date(talk.start).toISOString(),
     });
   };
   return { saved: isInWatchlist, toggle };

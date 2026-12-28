@@ -1,35 +1,66 @@
 import type { Talk } from '@/entities/talk';
 import type { PlaybackPageProps } from '@/shared/ui';
-import React, { useState, useEffect, useCallback } from 'react';
-import { IconHeartOff } from '@tabler/icons-react';
-import { useLiveEvent, watchOptions } from '@/entities/live-event';
+import React, { useState, useEffect, useCallback, useLayoutEffect, useMemo, useRef } from 'react';
+import { IconChevronRight, IconHeartOff } from '@tabler/icons-react';
+import { formatDate, formatTime, useLiveEvent, watchOptions } from '@/entities/live-event';
 import { EventPlayer, Player, useEventPlayback } from '@/widgets/player';
 import { ListView } from '@/shared/ui';
-import { useTranslation } from '@/shared/i18n';
+import { useLanguage, useTranslation } from '@/shared/i18n';
 import { useFocusedTalk } from '@/entities/talk';
-import { readWatchlist } from '@/features/watchlist';
+import { readWatchlist, refreshWatchlist } from '@/features/watchlist';
+import { useSetting } from '@/shared/config';
+import { useWindowEvent } from '@/shared/lib';
+import { ORDERS, scheduledAt, sortWatchlist } from '../model/order';
 
 const WatchlistView = React.memo(function WatchlistView({ onClose, onFocusSidebar, sidebarFocused, setIsPlayerFullscreen }: PlaybackPageProps) {
   const t = useTranslation();
-  const [watchlist, setWatchlist] = useState<Talk[]>(readWatchlist);
+  const language = useLanguage();
+  const [saved, setSaved] = useState<Talk[]>(readWatchlist);
+  const [order, setOrder] = useSetting('watchlistOrder');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [selectedEvent, setSelectedEvent] = useState<Talk | null>(null);
   const { event: liveEvent } = useLiveEvent();
   const { playback, notice, open, close, watch, openRecording } = useEventPlayback(liveEvent, setIsPlayerFullscreen);
+  const starts = useMemo(() => new Map(liveEvent?.talks.map(({ guid, start }) => [guid, start])), [liveEvent]);
+  const watchlist = useMemo(() => sortWatchlist(saved, order, starts), [saved, order, starts]);
   const playerIsOpen = selectedEvent !== null || playback !== null;
   useFocusedTalk(watchlist[selectedIndex], !sidebarFocused && !playerIsOpen);
 
   useEffect(() => {
-    const loadWatchlist = () => setWatchlist(readWatchlist());
+    const loadWatchlist = () => setSaved(readWatchlist());
 
     window.addEventListener('storage', loadWatchlist);
     window.addEventListener('watchlistUpdate', loadWatchlist);
+    refreshWatchlist();
 
     return () => {
       window.removeEventListener('storage', loadWatchlist);
       window.removeEventListener('watchlistUpdate', loadWatchlist);
     };
   }, []);
+
+  // The selection stays on its talk when new dates move the talk
+  const shown = useRef(watchlist);
+  useLayoutEffect(() => {
+    if (shown.current === watchlist) return;
+    const guid = shown.current[selectedIndex]?.guid;
+    const index = watchlist.findIndex((item) => item.guid === guid);
+    shown.current = watchlist;
+    setSelectedIndex(index >= 0 ? index : Math.max(0, Math.min(selectedIndex, watchlist.length - 1)));
+  }, [watchlist]);
+
+  const changeOrder = (code: string) => {
+    if (code === order) return;
+    // Another order starts at its first talk
+    shown.current = [];
+    setSelectedIndex(0);
+    setOrder(code);
+  };
+  useWindowEvent('keydown', (e) => {
+    if (e.key !== 'ArrowRight' || e.defaultPrevented || sidebarFocused || playerIsOpen || watchlist.length === 0) return;
+    e.preventDefault();
+    changeOrder(ORDERS[(ORDERS.findIndex(({ code }) => code === order) + 1) % ORDERS.length].code);
+  });
 
   const handleSelect = useCallback((item: Talk) => {
     // Saved from the schedule, before there was a recording
@@ -44,8 +75,12 @@ const WatchlistView = React.memo(function WatchlistView({ onClose, onFocusSideba
     setIsPlayerFullscreen(true);
   }, [setIsPlayerFullscreen, liveEvent, watch, openRecording]);
 
-  const renderItem = useCallback((event: Talk, _index: number, near: boolean) => (
-    <>
+  const renderItem = useCallback((event: Talk, _index: number, near: boolean) => {
+    const start = scheduledAt(event, starts);
+    const date = order === 'release'
+      ? event.releaseDate && formatDate(Date.parse(event.releaseDate), language)
+      : start && `${formatDate(start, language)}, ${formatTime(start)}`;
+    return (<>
       {event.images?.thumbUrl && (
         <img
           src={near ? event.images.thumbUrl : undefined}
@@ -56,11 +91,12 @@ const WatchlistView = React.memo(function WatchlistView({ onClose, onFocusSideba
       <div className="watchlistView__info">
         <div className="watchlistView__title">{event.title}</div>
         <div className="watchlistView__meta">
-          {event.conference_title && <span>{event.conference_title}</span>}
+          {[event.conference_title, date].filter(Boolean).join(' \u2022 ')}
         </div>
       </div>
-    </>
-  ), []);
+      {event.videos.length > 0 && <div className="watchlistView__recording">{`\u25B6 ${t('Recording')}`}</div>}
+    </>);
+  }, [t, language, order, starts]);
 
   return (
     <>
@@ -96,6 +132,15 @@ const WatchlistView = React.memo(function WatchlistView({ onClose, onFocusSideba
           className="watchlistView"
           itemClassName="watchlistView__item"
           selectedItemClassName="watchlistView__item--selected"
+          headerControls={(
+            <div className="watchlistSort">
+              <span>{t('Sort by')}</span>
+              {ORDERS.map(({ code, name }) => (
+                <div key={code} role="button" aria-pressed={code === order} className={`guideTab${code === order ? ' guideTab--current' : ''}`} onClick={() => changeOrder(code)}>{t(name)}</div>
+              ))}
+              <IconChevronRight size="1.2em" />
+            </div>
+          )}
           countLabel={watchlist.length > 0 ? (watchlist.length === 1 ? t('{count} video', { count: 1 }) : t('{count} videos', { count: watchlist.length })) : null}
         />
       </div>

@@ -1645,6 +1645,34 @@ html[data-nav-indicator='contrast'] .sidebarItem--selected:not(.sidebarItem--hig
   color: var(--text-muted);
 }
 
+.watchlistSort {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 14px;
+  color: var(--text-muted);
+  font-size: var(--font-size-base);
+}
+
+.watchlistSort > span {
+  margin-right: 12px;
+}
+
+.watchlistSort .guideTab {
+  padding: 0 16px;
+  font-size: inherit;
+  line-height: 2;
+}
+
+.watchlistView__recording {
+  flex-shrink: 0;
+  align-self: center;
+  margin-left: 20px;
+  color: var(--accent-text);
+  font-size: var(--font-size-base);
+  font-weight: 600;
+}
+
 /* === SUBTITLES === */
 video::cue {
   line-height: 1.0 !important;
@@ -3840,6 +3868,15 @@ html[data-webos] .conferenceView__gridLoading {
   .listItem {
     padding: 12px;
     margin-bottom: 8px;
+  }
+
+  .watchlistView__item {
+    flex-wrap: wrap;
+  }
+
+  .watchlistView__recording {
+    width: 100%;
+    margin: 8px 0 0;
   }
 
   .thumbnail,

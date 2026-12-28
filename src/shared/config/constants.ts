@@ -396,6 +396,7 @@ export const SETTING_DEFAULTS = {
   tileScale: 1,
   iconScale: 1,
   menuScale: 1,
+  watchlistOrder: 'added',
   aspectRatio: 'auto',
   playbackSpeed: 1,
   osdScale: 1,
