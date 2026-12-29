@@ -7,7 +7,7 @@ import { EventPlayer, Player, useEventPlayback } from '@/widgets/player';
 import { ListView, LiveBadge } from '@/shared/ui';
 import { useLanguage, useTranslation } from '@/shared/i18n';
 import { useFocusedTalk } from '@/entities/talk';
-import { readWatchlist, refreshWatchlist } from '@/features/watchlist';
+import { followSchedule, readWatchlist, refreshWatchlist } from '@/features/watchlist';
 import { useSetting } from '@/shared/config';
 import { useWindowEvent } from '@/shared/lib';
 import { ORDERS, scheduledAt, sortWatchlist } from '../model/order';
@@ -23,8 +23,7 @@ const WatchlistView = React.memo(function WatchlistView({ onClose, onFocusSideba
   const [selectedEvent, setSelectedEvent] = useState<Talk | null>(null);
   const { event: liveEvent } = useLiveEvent();
   const { playback, notice, open, close, watch, openRecording } = useEventPlayback(liveEvent, setIsPlayerFullscreen);
-  const starts = useMemo(() => new Map(liveEvent?.talks.map(({ guid, start }) => [guid, start])), [liveEvent]);
-  const watchlist = useMemo(() => sortWatchlist(saved, order, starts), [saved, order, starts]);
+  const watchlist = useMemo(() => sortWatchlist(saved, order), [saved, order]);
   const now = useNow();
   // What opens for a talk that was saved from the schedule and has no recording yet
   const offerFor = useCallback((guid: string, time: number) => {
@@ -46,6 +45,8 @@ const WatchlistView = React.memo(function WatchlistView({ onClose, onFocusSideba
       window.removeEventListener('watchlistUpdate', loadWatchlist);
     };
   }, []);
+
+  useEffect(() => { if (liveEvent) followSchedule(liveEvent.talks); }, [liveEvent]);
 
   // Recordings come out while the list is open or a talk plays
   useEffect(() => {
@@ -91,8 +92,10 @@ const WatchlistView = React.memo(function WatchlistView({ onClose, onFocusSideba
   }, [setIsPlayerFullscreen, offerFor, watch, openRecording]);
 
   const renderItem = useCallback((event: Talk, _index: number, near: boolean) => {
-    const start = scheduledAt(event, starts);
+    const start = scheduledAt(event);
     const option = event.videos.length > 0 ? 'recording' : offerFor(event.guid, now)?.option;
+    const gone = !option && start > now && liveEvent && liveEvent.days.length > 0 && liveEvent.title === event.conference_title
+      && !liveEvent.talks.some(({ guid }) => guid === event.guid);
     const date = order === 'release'
       ? event.releaseDate && formatDate(Date.parse(event.releaseDate), language)
       : start && `${formatDate(start, language)}, ${formatTime(start)}`;
@@ -107,12 +110,12 @@ const WatchlistView = React.memo(function WatchlistView({ onClose, onFocusSideba
       <div className="watchlistView__info">
         <div className="watchlistView__title">{event.title}</div>
         <div className="watchlistView__meta">
-          {[event.conference_title, date].filter(Boolean).join(' \u2022 ')}
+          {[event.conference_title, date, gone && t('No longer in the schedule')].filter(Boolean).join(' \u2022 ')}
         </div>
       </div>
       {option && <div className="watchlistView__recording">{option === 'live' ? <LiveBadge /> : `\u25B6 ${option === 'recording' ? t('Recording') : 'ReLive'}`}</div>}
     </>);
-  }, [t, language, order, starts, offerFor, now]);
+  }, [t, language, order, liveEvent, offerFor, now]);
 
   return (
     <>

@@ -8,7 +8,7 @@ import Popular from '@/pages/popular';
 import Conferences from '@/pages/conferences';
 import Conference from '@/pages/conference';
 import Watchlist from '@/pages/watchlist';
-import { addToWatchlistStore, writeWatchlist } from '@/features/watchlist';
+import { addToWatchlistStore, readWatchlist, writeWatchlist } from '@/features/watchlist';
 import { setSetting } from '@/shared/config';
 
 const query = vi.hoisted(() => ({ data: undefined as unknown, error: null as Error | null }));
@@ -452,6 +452,31 @@ test.each([[false, true], [true, false]])('in the conference grid on a touch scr
     expect(screen.getByRole('button', { name: 'Close Talk 0' })).toBeInTheDocument();
   }
   vi.unstubAllGlobals();
+});
+
+test('the watchlist follows talks that move and says which ones left the schedule', () => {
+  vi.useFakeTimers();
+  const event = liveEvent();
+  const next = event.talks.find(({ guid }) => guid === 'next-a')!;
+  vi.setSystemTime(next.start - 60000);
+  const saved = { videos: [], conference_title: event.title, date: new Date(next.start + 3600000).toISOString() };
+  writeWatchlist([talk({ ...saved, guid: 'next-a', title: 'Old title' }), talk({ ...saved, guid: 'dropped', title: 'Dropped' }), talk({ ...saved, guid: 'other', title: 'Other event', conference_title: 'Camp' })]);
+  live.event = event;
+  const view = render(<Watchlist {...props()} />);
+  try {
+    expect(readWatchlist()[0]).toMatchObject({ title: next.title, date: new Date(next.start).toISOString() });
+    expect(readWatchlist()).toHaveLength(3);
+    const gone = [...view.container.querySelectorAll('.listItem')].filter((row) => /No longer in the schedule/.test(row.textContent!));
+    expect(gone.map((row) => row.querySelector('.watchlistView__title')!.textContent)).toEqual(['Dropped']);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full'); });
+    live.event = { ...event, talks: event.talks.map((item) => ({ ...item, title: 'Again' })) };
+    expect(() => view.rerender(<Watchlist {...props()} />)).not.toThrow();
+  } finally {
+    view.unmount();
+    live.event = null;
+    vi.useRealTimers();
+  }
 });
 
 test('a watchlist talk without a recording opens what there is by now', () => {

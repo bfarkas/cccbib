@@ -7,13 +7,12 @@ export const ORDERS = [
   { code: 'title', name: 'Title' },
 ];
 
-// starts has the times of the current schedule, which can have moved since a talk was saved
-export const scheduledAt = (item: Talk, starts: Map<string, number>) => starts.get(item.guid) ?? Date.parse(item.date || '');
+export const scheduledAt = (item: Talk) => Date.parse(item.date || '');
 
 // Newest release first, the schedule from its start. Talks without the date come last
-export function sortWatchlist(items: Talk[], order: string, starts: Map<string, number>): Talk[] {
+export function sortWatchlist(items: Talk[], order: string): Talk[] {
   const byTitle = (a: Talk, b: Talk) => a.title.localeCompare(b.title);
-  const start = (item: Talk) => scheduledAt(item, starts) || Infinity;
+  const start = (item: Talk) => scheduledAt(item) || Infinity;
   const release = (item: Talk) => Date.parse(item.releaseDate || '') || -Infinity;
   if (order === 'title') return [...items].sort(byTitle);
   if (order === 'scheduled') return [...items].sort((a, b) => (start(a) - start(b)) || byTitle(a, b));

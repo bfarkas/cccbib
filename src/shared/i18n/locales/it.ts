@@ -344,4 +344,5 @@ export default {
   "Release date": "Data di pubblicazione",
   "Scheduled date": "Data in programma",
   "Title": "Titolo",
+  "No longer in the schedule": "Non più in programma",
 };

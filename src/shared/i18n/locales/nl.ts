@@ -344,4 +344,5 @@ export default {
   "Release date": "Publicatiedatum",
   "Scheduled date": "Geplande datum",
   "Title": "Titel",
+  "No longer in the schedule": "Niet meer in het programma",
 };

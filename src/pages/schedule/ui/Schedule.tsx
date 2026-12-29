@@ -23,11 +23,14 @@ export default function ScheduleView({ onClose, onFocusSidebar, sidebarFocused, 
   const now = useNow();
   const { playback, notice, open, close, watch } = useEventPlayback(event, setIsPlayerFullscreen);
   const [moved, setMoved] = useState<Guide | null>(null);
-  const [sheetOpen, setSheetOpen] = useState(false);
+  const [sheetFor, setSheetFor] = useState('');
   // A new version of the schedule can drop the highlighted talk
   const known = event && moved && event.talks.some(({ guid, day }) => guid === moved.guid && day === moved.day);
-  const guide = known ? moved : event && openToday(event, now);
-  const talk = guide && event!.talks.find(({ guid }) => guid === guide.guid);
+  const opened = known ? moved : event && openToday(event, now);
+  const talk = opened && event!.talks.find(({ guid }) => guid === opened.guid);
+  // or move it out of view
+  const guide = talk && !isVisible(talk, opened.from) ? focusTalk(opened, talk, now) : opened;
+  const sheetOpen = Boolean(known && sheetFor === talk?.guid);
 
   const select = (next: ProgrammeTalk) => { if (guide) setMoved(focusTalk(guide, next, now)); };
 
@@ -53,7 +56,7 @@ export default function ScheduleView({ onClose, onFocusSidebar, sidebarFocused, 
     const index = lane.indexOf(talk);
     if (e.key === 'ArrowLeft') { if (index > 0) select(lane[index - 1]); else onFocusSidebar(); }
     else if (e.key === 'ArrowRight') { if (lane[index + 1]) select(lane[index + 1]); }
-    else if (e.key === 'Enter') { setMoved(guide); setSheetOpen(true); }
+    else if (e.key === 'Enter') { setMoved(guide); setSheetFor(talk.guid); }
     else setMoved(moveRoom(event, guide, talk, e.key === 'ArrowUp' ? -1 : 1, now));
   });
 
@@ -66,8 +69,8 @@ export default function ScheduleView({ onClose, onFocusSidebar, sidebarFocused, 
       <div className={`scheduleView${playback ? ' pageUnderPlayer' : ''}`}>
         <ProgrammePreview title={talk.title} description={talk.description} talk={talk} live={phaseOf(talk, now) === 'now'} room={event.rooms.find(({ id }) => id === talk.room)?.name} />
         <DayTabs event={event} guide={guide} focused={guide.tabs && !sidebarFocused} onOpen={(day) => setMoved(openDay(event, day, now, talk.room))} />
-        <Grid event={event} guide={guide} talk={talk} now={now} focused={!guide.tabs && !sidebarFocused} onOpen={(next) => { select(next); setSheetOpen(true); }} />
-        {sheetOpen && <TalkSheet event={event} talk={talk} now={now} active={!playback} onWatch={watch} onClose={() => setSheetOpen(false)} />}
+        <Grid event={event} guide={guide} talk={talk} now={now} focused={!guide.tabs && !sidebarFocused} onOpen={(next) => { select(next); setSheetFor(next.guid); }} />
+        {sheetOpen && <TalkSheet event={event} talk={talk} now={now} active={!playback} onWatch={watch} onClose={() => setSheetFor('')} />}
       </div>
       {notice && <div className="remote-notice">{notice}</div>}
     </>

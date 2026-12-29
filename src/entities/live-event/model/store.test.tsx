@@ -47,8 +47,11 @@ test('the event is joined from the streams, the recordings and the schedule, and
   await wait(4 * MINUTE);
   expect(requests).toContain('relive/40c3');
   expect(requests).not.toContain('schedule.json');
-  await wait(25 * MINUTE);
+  // The talk moves
+  answers['schedule.json'] = () => JSON.parse(JSON.stringify(schedule).replace('T13:00', 'T15:00'));
+  await wait(5 * MINUTE);
   expect(requests).toContain('schedule.json');
+  expect(result.current.event?.talks[0].start).toBe(Date.parse('2026-12-27T15:00:00+01:00'));
 
   // Failed recordings keep what is known
   answers['relive/40c3'] = () => null; answers['conferences/40c3'] = () => null;

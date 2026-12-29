@@ -130,6 +130,22 @@ test('a talk that a new schedule no longer has leaves the highlight on the curre
   expect(focused()).toBe('Running A');
 });
 
+test('a highlighted talk that moves stays in view, and the details of a dropped talk close', () => {
+  const view = render(<ScheduleView {...props} />);
+  key('ArrowRight');
+  expect(focused()).toBe('Next A');
+  const change = (talks: LiveEvent['talks']) => { live.event = { ...liveEvent(), talks }; view.rerender(<ScheduleView {...props} />); };
+  const moved = liveEvent().talks.map((item) => (item.guid === 'next-a' ? { ...item, start: item.start + 6 * HOUR, end: item.end + 6 * HOUR } : item));
+  change(moved);
+  expect(focused()).toBe('Next A');
+  key('Enter');
+  expect(document.querySelector('.talkSheet h2')).toHaveTextContent('Next A');
+  change(moved.filter(({ guid }) => guid !== 'next-a'));
+  expect(document.querySelector('.talkSheet')).toBeNull();
+  key('ArrowDown');
+  expect(focused()).toBe('Running B');
+});
+
 test('without a schedule there is a message, and the remote still leads out', () => {
   Object.assign(live, { event: null, loaded: false });
   const view = render(<ScheduleView {...props} />);

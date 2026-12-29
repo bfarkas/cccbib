@@ -6,7 +6,7 @@ import { fromSchedule, talksFromStreams, toRelive, toRooms } from '../api/mappin
 const CACHE_KEY = 'live_event';
 const STREAMS_MS = 60 * 1000;
 const RECORDINGS_MS = 5 * 60 * 1000;
-const SCHEDULE_MS = 30 * 60 * 1000;
+const SCHEDULE_MS = 10 * 60 * 1000;
 const CLOCK_MS = 15 * 1000;
 
 interface State { event: LiveEvent | null; loaded: boolean }

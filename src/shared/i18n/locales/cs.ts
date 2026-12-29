@@ -344,4 +344,5 @@ export default {
   "Release date": "Datum zveřejnění",
   "Scheduled date": "Datum v programu",
   "Title": "Název",
+  "No longer in the schedule": "Už není v programu",
 };
