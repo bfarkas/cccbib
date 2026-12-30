@@ -11,12 +11,15 @@ export function usePlaybackPosition({
   isInWatchlist,
   removeFromWatchlist,
   playing,
-}: { event: Talk; conferenceTitle?: string; videoElementRef: React.RefObject<HTMLVideoElement | null>; isInWatchlist: boolean; removeFromWatchlist: (guid: string) => boolean; playing: boolean }) {
+  jumpedToEnd,
+}: { event: Talk; conferenceTitle?: string; videoElementRef: React.RefObject<HTMLVideoElement | null>; isInWatchlist: boolean; removeFromWatchlist: (guid: string) => boolean; playing: boolean; jumpedToEnd: (video: HTMLVideoElement) => boolean }) {
   const eventGuid = event.guid;
+  const jumpedToEndRef = useRef(jumpedToEnd);
+  jumpedToEndRef.current = jumpedToEnd;
 
   const saveCurrentPosition = useCallback(() => {
     const videoElement = videoElementRef.current;
-    if (!videoElement?.currentTime || !eventGuid) return false;
+    if (!videoElement?.currentTime || !eventGuid || jumpedToEndRef.current(videoElement)) return false;
 
     const duration = videoElement.duration || event.duration;
     if (duration - videoElement.currentTime <= 300 && isInWatchlist) {

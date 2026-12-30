@@ -7,7 +7,7 @@ import { setSetting } from '@/shared/config';
 import { dispatchCommand, queuePlayerCommand } from '@/features/remote-control';
 import type { RemoteCommand } from '@/features/remote-control';
 import { readPlaybackHistory } from '@/features/playback-history';
-import { readWatchlist } from '@/features/watchlist';
+import { addToWatchlistStore, readWatchlist } from '@/features/watchlist';
 import { readNowPlaying, subscribeNowPlaying } from '../model/nowPlaying';
 
 const subtitle = vi.hoisted(() => ({ status: 'idle', options: ['none', 'eng'], available: true }));
@@ -150,11 +150,45 @@ test('player controls playback, watchlist, seeking, mute, and closes after compl
   expect(view.container.querySelector('.player-buffering')).not.toBeInTheDocument();
   fireEvent.mouseMove(view.container.querySelector('.player-wrapper')!);
   fireEvent.click(video); fireEvent.click(video);
-  video.currentTime = 599; fireEvent.ended(video);
+  video.currentTime = 599; fireEvent.seeking(video); fireEvent.ended(video);
   expect(view.onClose).not.toHaveBeenCalled();
   await tick(1000);
   expect(view.onClose).toHaveBeenCalled(); expect(readWatchlist()).toEqual([]); expect(readPlaybackHistory()).toEqual([]);
   view.unmount(); expect(readNowPlaying()).toBeNull();
+});
+
+test('a connection that breaks off is not the end of the talk, playback goes on where it was', async () => {
+  const event = talk({ videos: [{ ...talk().videos[0], url: 'https://cdn.media.ccc.de/talk.webm' }] });
+  addToWatchlistStore(event);
+  const view = setup({ event }); await tick(200);
+  const broken = view.video(); media(broken, { duration: 600, paused: false });
+  fireEvent.play(broken);
+  broken.currentTime = 200; fireEvent.timeUpdate(broken);
+  broken.currentTime = 600; fireEvent.timeUpdate(broken); fireEvent.pause(broken); fireEvent.ended(broken);
+  await tick(1000);
+  expect(view.onClose).not.toHaveBeenCalled();
+  expect(readWatchlist()).toHaveLength(1);
+  const next = view.video();
+  expect(next).not.toBe(broken);
+  media(next, { duration: 600, readyState: 1 });
+  fireEvent.loadedMetadata(next); await tick(100);
+  expect(next.currentTime).toBe(200);
+  // The real end after a seek
+  next.currentTime = 595; fireEvent.seeking(next); next.currentTime = 600; fireEvent.timeUpdate(next); fireEvent.ended(next);
+  await tick(1000);
+  expect(view.onClose).toHaveBeenCalled();
+  expect(readWatchlist()).toEqual([]);
+});
+
+test('a talk whose only source breaks off stays on the watchlist', async () => {
+  addToWatchlistStore(talk());
+  const view = setup(); await tick(200);
+  const video = view.video(); media(video, { duration: 600, paused: false });
+  video.currentTime = 600; fireEvent.pause(video); fireEvent.ended(video);
+  await tick(1000);
+  expect(screen.getByText('This video could not be played')).toBeInTheDocument();
+  view.unmount();
+  expect(readWatchlist()).toHaveLength(1);
 });
 
 test('the back button is hidden by default and leaves the video by click or remote when enabled', async () => {

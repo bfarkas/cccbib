@@ -10,7 +10,7 @@ test('playback saves progress, removes nearly finished watchlist items, and stop
   const video = media(document.createElement('video'), { currentTime: 400 });
   const removeFromWatchlist = vi.fn().mockReturnValue(true);
   const ref = { current: video as HTMLVideoElement | null };
-  const props = { event: talk(), videoElementRef: ref, isInWatchlist: true, removeFromWatchlist, playing: true };
+  const props = { event: talk(), videoElementRef: ref, isInWatchlist: true, removeFromWatchlist, playing: true, jumpedToEnd: () => false };
   const { result, rerender, unmount } = renderHook(value => usePlaybackPosition(value), { initialProps: props });
   act(() => { vi.advanceTimersByTime(10000); });
   expect(removeFromWatchlist).toHaveBeenCalledWith('talk');

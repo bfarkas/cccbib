@@ -125,6 +125,9 @@ export const Player = React.memo(function Player({ event, conferenceTitle, onClo
     element.pause();
   };
   const startTimeRef = useRef(savedStart);
+  const positionRef = useRef(savedStart);
+  // When the connection breaks off, a Samsung TV jumps to the end without a seek and reports that the video is over
+  const jumpedToEnd = (video: HTMLVideoElement) => video.duration - video.currentTime < 1 && video.currentTime - positionRef.current > 60;
   const resumePendingRef = useRef(savedStart > 0);
   const playingRef = useRef(playing);
   const speedRef = useRef(speed);
@@ -183,6 +186,7 @@ export const Player = React.memo(function Player({ event, conferenceTitle, onClo
     isInWatchlist,
     removeFromWatchlist,
     playing,
+    jumpedToEnd,
   });
 
   const {
@@ -249,7 +253,7 @@ export const Player = React.memo(function Player({ event, conferenceTitle, onClo
       return;
     }
     const element = videoElementRef.current;
-    if (element && element.currentTime > 0) startTimeRef.current = element.currentTime;
+    if (element && element.currentTime > 0) startTimeRef.current = jumpedToEnd(element) ? positionRef.current : element.currentTime;
     resumePendingRef.current = startTimeRef.current > 0;
     setSourceState({ url: recording.url, index: sourceIndex + 1 });
     setBuffering(true);
@@ -648,11 +652,16 @@ export const Player = React.memo(function Player({ event, conferenceTitle, onClo
   }, [videoElement]);
 
   const handlePause = useCallback(() => {
+    if (jumpedToEnd(videoElementRef.current!)) return;
     setPlaying(false);
     saveCurrentPosition();
   }, [saveCurrentPosition]);
 
   const handleEnded = useCallback(() => {
+    if (jumpedToEnd(videoElementRef.current!)) {
+      advanceSourceRef.current();
+      return;
+    }
     removePlaybackHistoryItem(event.guid);
     if (isInWatchlist) toggleWatchlist();
     closePlayer();
@@ -681,6 +690,8 @@ export const Player = React.memo(function Player({ event, conferenceTitle, onClo
         onPlay={() => setPlaying(true)}
         onPause={handlePause}
         onEnded={handleEnded}
+        onSeeking={({ currentTarget }) => { positionRef.current = currentTarget.currentTime; }}
+        onTimeUpdate={({ currentTarget }) => { if (!jumpedToEnd(currentTarget)) positionRef.current = currentTarget.currentTime; }}
         onWaiting={() => setBuffering(true)}
         onPlaying={() => setBuffering(false)}
         onCanPlay={() => { if (!resumePendingRef.current) setBuffering(false); }}
