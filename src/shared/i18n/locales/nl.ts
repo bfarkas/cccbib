@@ -343,6 +343,7 @@ export default {
   "Date added": "Datum toegevoegd",
   "Release date": "Publicatiedatum",
   "Scheduled date": "Geplande datum",
+  "Duration": "Duur",
   "Title": "Titel",
   "No longer in the schedule": "Niet meer in het programma",
 };

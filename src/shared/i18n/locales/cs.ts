@@ -343,6 +343,7 @@ export default {
   "Date added": "Datum přidání",
   "Release date": "Datum zveřejnění",
   "Scheduled date": "Datum v programu",
+  "Duration": "Délka",
   "Title": "Název",
   "No longer in the schedule": "Už není v programu",
 };

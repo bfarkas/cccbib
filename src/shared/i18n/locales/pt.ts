@@ -343,6 +343,7 @@ export default {
   "Date added": "Data de adição",
   "Release date": "Data de publicação",
   "Scheduled date": "Data prevista",
+  "Duration": "Duração",
   "Title": "Título",
   "No longer in the schedule": "Já não está no programa",
 };
