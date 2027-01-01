@@ -90,7 +90,7 @@ test('watchlist page opens with the saved talks and never shows the empty messag
 
 test('watchlist marks recordings, sorts with the right key and keeps the selected talk when the list changes', () => {
   setSetting('watchlistOrder', 'added');
-  const zebra = talk({ guid: 'z', title: 'Zebra', date: '2026-12-27T10:00:00Z', releaseDate: '2026-12-28' });
+  const zebra = talk({ guid: 'z', title: 'Zebra', persons: ['Ada', 'Bob'], duration: 2531, date: '2026-12-27T10:00:00Z', releaseDate: '2026-12-28' });
   const apple = talk({ guid: 'a', title: 'Apple', videos: [], date: '2999-12-28T10:00:00Z' });
   writeWatchlist([zebra, apple]);
   const callbacks = props();
@@ -99,7 +99,7 @@ test('watchlist marks recordings, sorts with the right key and keeps the selecte
   const titles = () => rows().map((row) => row.querySelector('.watchlistView__title')!.textContent);
   const order = () => view.container.querySelector('.guideTab--current')!.textContent;
   expect(rows().map((row) => Boolean(row.querySelector('.watchlistView__recording')))).toEqual([true, false]);
-  expect(rows()[0]).toHaveTextContent('Dec 27, 2026, 11:00');
+  expect(rows()[0]).toHaveTextContent(/Ada, Bob • 42:11 • .*Dec 27, 2026, 11:00/);
   fireEvent.keyDown(window, { key: 'ArrowDown' });
   fireEvent.keyDown(window, { key: 'ArrowRight' });
   expect([order(), titles()]).toEqual(['Release date', ['Zebra', 'Apple']]);

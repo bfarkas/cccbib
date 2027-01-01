@@ -6,7 +6,7 @@ import { formatDate, formatTime, useLiveEvent, useNow, watchOptions } from '@/en
 import { EventPlayer, Player, useEventPlayback } from '@/widgets/player';
 import { ListView, LiveBadge } from '@/shared/ui';
 import { useLanguage, useTranslation } from '@/shared/i18n';
-import { useFocusedTalk } from '@/entities/talk';
+import { formatDuration, useFocusedTalk } from '@/entities/talk';
 import { followSchedule, readWatchlist, refreshWatchlist } from '@/features/watchlist';
 import { useSetting } from '@/shared/config';
 import { useWindowEvent } from '@/shared/lib';
@@ -110,7 +110,7 @@ const WatchlistView = React.memo(function WatchlistView({ onClose, onFocusSideba
       <div className="watchlistView__info">
         <div className="watchlistView__title">{event.title}</div>
         <div className="watchlistView__meta">
-          {[event.conference_title, date, gone && t('No longer in the schedule')].filter(Boolean).join(' \u2022 ')}
+          {[event.persons.join(', '), event.duration > 0 && formatDuration(event.duration), event.conference_title, date, gone && t('No longer in the schedule')].filter(Boolean).join(' \u2022 ')}
         </div>
       </div>
       {option && <div className="watchlistView__recording">{option === 'live' ? <LiveBadge /> : `\u25B6 ${option === 'recording' ? t('Recording') : 'ReLive'}`}</div>}
